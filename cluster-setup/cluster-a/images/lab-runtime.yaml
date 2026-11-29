@@ -26,7 +26,11 @@ spec:
             "git+https://github.com/Dorsivan/arbiter.git@workshop" \
             "git+https://github.com/Dorsivan/evaluation_library.git@workshop" \
             "kfp>=2.9" "kfp-kubernetes" openai pyyaml pandas openpyxl requests
-      ENV PYTHONUNBUFFERED=1
+      # Shared lab helpers (labs/common) imported as `common` by the KFP components / Jobs
+      RUN git clone --depth 1 -b workshop https://github.com/Dorsivan/MLOps-Enablement-on-OpenShift-AI-.git /tmp/ws && \
+          mkdir -p /opt/app-root/labs && cp -r /tmp/ws/labs/common /opt/app-root/labs/common && rm -rf /tmp/ws
+      ENV PYTHONUNBUFFERED=1 \
+          PYTHONPATH=/opt/app-root/labs
   strategy:
     type: Docker
     dockerStrategy: {}
@@ -34,10 +38,9 @@ spec:
     to:
       kind: ImageStreamTag
       name: lab-runtime:latest
-  # Build on a CPU worker: pods on ocp-gpu-worker-1 time out reaching the internal registry (2026-11-24)
-  nodeSelector:
-    kubernetes.io/hostname: ocp-worker-2
+  # No pin needed: GPU nodes are tainted (nvidia.com/gpu NoSchedule), so builds land on CPU workers.
   triggers:
     - type: ConfigChange
   resources:
+    requests: {cpu: 500m, memory: 1Gi}
     limits: {cpu: "2", memory: 4Gi}

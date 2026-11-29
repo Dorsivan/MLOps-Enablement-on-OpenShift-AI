@@ -45,6 +45,9 @@ metadata:
 spec:
   dspVersion: v2
   apiServer:
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {cpu: "1", memory: 1Gi}
     deploy: true
     enableOauth: true
     enableSamplePipeline: false
@@ -52,6 +55,9 @@ spec:
     pipelineStore: kubernetes
   database:
     mariaDB:
+      resources:
+        requests: {cpu: 50m, memory: 256Mi}
+        limits: {cpu: "1", memory: 1Gi}
       deploy: true
       pipelineDBName: mlpipeline
       pvcSize: 5Gi
@@ -66,8 +72,28 @@ spec:
         secretName: {{ .root.Values.pipelines.credentialsSecret }}
         accessKey: AWS_ACCESS_KEY_ID
         secretKey: AWS_SECRET_ACCESS_KEY
+  workflowController:
+    resources:
+      requests: {cpu: 20m, memory: 128Mi}
+      limits: {cpu: "500m", memory: 512Mi}
+  mlmd:
+    deploy: true
+    envoy:
+      resources:
+        requests: {cpu: 20m, memory: 64Mi}
+        limits: {cpu: "500m", memory: 512Mi}
+    grpc:
+      resources:
+        requests: {cpu: 20m, memory: 64Mi}
+        limits: {cpu: "500m", memory: 512Mi}
   persistenceAgent:
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {cpu: "500m", memory: 512Mi}
     deploy: true
   scheduledWorkflow:
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {cpu: "500m", memory: 512Mi}
     deploy: true
 {{- end -}}

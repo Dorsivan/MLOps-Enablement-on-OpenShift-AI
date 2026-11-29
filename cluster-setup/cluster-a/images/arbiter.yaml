@@ -24,10 +24,9 @@ spec:
     to:
       kind: ImageStreamTag
       name: arbiter:workshop
-  # Build on a CPU worker: pods on ocp-gpu-worker-1 time out reaching the internal registry (2026-11-24)
-  nodeSelector:
-    kubernetes.io/hostname: ocp-worker-2
+  # No pin needed: GPU nodes are tainted (nvidia.com/gpu NoSchedule), so builds land on CPU workers.
   triggers:
     - type: ConfigChange
   resources:
+    requests: {cpu: 500m, memory: 1Gi}
     limits: {cpu: "2", memory: 4Gi}

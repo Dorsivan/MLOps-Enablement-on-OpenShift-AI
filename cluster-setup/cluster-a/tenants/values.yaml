@@ -20,7 +20,7 @@ workbench:
   imageSelection: jupyter-datascience-notebook:3.5
   storage: 20Gi
   resources:
-    requests: {cpu: 500m, memory: 2Gi}     # only the 4 CPU workers (GPU nodes excluded) host all 15; limits stay 4 CPU / 8Gi
+    requests: {cpu: 200m, memory: 2Gi}     # real use is ~5% CPU; small request so all pods fit the 4 CPU workers. limits stay 4 CPU / 8Gi
     limits: {cpu: "4", memory: 8Gi}
 
 pipelines:
