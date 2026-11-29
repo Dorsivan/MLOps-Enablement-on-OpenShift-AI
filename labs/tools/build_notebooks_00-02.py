@@ -398,7 +398,7 @@ prompt_store.clear_cache()
 Open a **terminal** in the workbench (File → New → Terminal) and run:
 
 ```bash
-cd ~/MLOps-Enablement-on-OpenShift-AI-/labs/02-prompt-management/arbiter-deploy   # adjust to where you cloned the repo
+cd ~/MLOps-Enablement-on-OpenShift-AI/labs/02-prompt-management/arbiter-deploy   # adjust to where you cloned the repo
 NS=$(oc project -q)
 sed -i "s/^namespace: .*/namespace: ${NS}/" kustomization.yaml
 oc create secret generic maas-api-key -n ${NS} --from-file=api-key=$HOME/.maas/api-key   # skip if it exists

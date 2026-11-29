@@ -36,7 +36,7 @@ Stuck or short on time? Open the notebook in `solution/` and run it. It produces
 3. In JupyterLab open a terminal and clone this repository (if it isn't already there), then install the lab requirements:
    ```bash
    git clone https://github.com/Dorsivan/MLOps-Enablement-on-OpenShift-AI.git
-   pip install -r MLOps-Enablement-on-OpenShift-AI-/labs/requirements.txt
+   pip install -r MLOps-Enablement-on-OpenShift-AI/labs/requirements.txt
    ```
 4. Start with `labs/00-setup/check_env.ipynb`.
 
