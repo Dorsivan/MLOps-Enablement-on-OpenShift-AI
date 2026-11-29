@@ -1,0 +1,121 @@
+# Backend store for the cluster MLflow instance (metadata, prompts, datasets, traces)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow-db
+  namespace: workshop-infra
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mlflow-db-config
+  namespace: workshop-infra
+data:
+  ssl.conf: |
+    ssl = on
+    ssl_cert_file = '/etc/pgtls/tls.crt'
+    ssl_key_file = '/etc/pgtls/tls.key'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow-db
+  namespace: workshop-infra
+  labels:
+    app: mlflow-db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mlflow-db
+  template:
+    metadata:
+      labels:
+        app: mlflow-db
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: postgresql
+          image: registry.redhat.io/rhel9/postgresql-16:latest
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: mlflow-db          # POSTGRESQL_USER / POSTGRESQL_PASSWORD / POSTGRESQL_DATABASE
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          readinessProbe:
+            exec:
+              command: ["/usr/libexec/check-container"]
+            initialDelaySeconds: 5
+          livenessProbe:
+            exec:
+              command: ["/usr/libexec/check-container", "--live"]
+            initialDelaySeconds: 60
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+            - name: tls
+              mountPath: /etc/pgtls
+              readOnly: true
+            - name: pgconf
+              mountPath: /opt/app-root/src/postgresql-cfg
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mlflow-db
+        - name: tls
+          secret:
+            secretName: mlflow-db-tls
+            defaultMode: 0440
+        - name: pgconf
+          configMap:
+            name: mlflow-db-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow-db
+  namespace: workshop-infra
+  annotations:
+    # OpenShift service CA issues a TLS cert for mlflow-db.workshop-infra.svc (MLflow requires SSL)
+    service.beta.openshift.io/serving-cert-secret-name: mlflow-db-tls
+spec:
+  selector:
+    app: mlflow-db
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# Only MLflow (operator-managed namespace) may reach the DB
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mlflow-db-ingress
+  namespace: workshop-infra
+spec:
+  podSelector:
+    matchLabels:
+      app: mlflow-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: redhat-ods-applications
+      ports:
+        - port: 5432

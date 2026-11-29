@@ -1,0 +1,131 @@
+# Lab 3 benchmark Job (template). Rendered by solution/run_round.sh (or by hand with sed):
+#   ${TEAM}     team-1..team-4 (namespace of the model AND of this Job)
+#   ${CONFIG}   aggregated | pd-split | plain-vllm      ${LLMISVC}  gemma-agg | gemma-pd | "" (plain)
+#   ${STATION}  station-1 | station-2
+#   ${TARGET}   OpenAI base URL WITHOUT /v1, e.g. https://maas.apps.ocp.paladinaura.com/team-1/gemma-agg
+#   ${STREAMS}  JSON list of concurrency levels, e.g. [1,4,8,16]
+#
+# Workload is DECODE-heavy on purpose (~1500 prompt tokens, ~1500 output tokens): Lab 3 measures
+# prefill time and, above all, decode time / TPOT. TTFT on the P/D split is expected to be worse on
+# these A100 nodes (KV cache crosses nodes over TCP, no RDMA) and is shown only as the trade-off.
+#
+# Step 0 (initContainer mark-start): writes the epoch start time for the Thanos query window.
+# Step 1 (initContainer guidellm):   concurrency sweep, writes /results/benchmarks.json (TTFT/ITL/TPOT).
+# Step 2 (main container):           log_to_mlflow.py adds server-side vLLM prefill/decode/queue times
+#   per pod role from Thanos (tenancy port 9092, SA `benchmark` needs `view` in ${TEAM}, granted by
+#   cluster-setup/cluster-a/lab3-stations) and logs one MLflow run to experiment "serving-benchmarks"
+#   in workspace ${TEAM}, step = concurrency.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: bench-${CONFIG}-
+  namespace: ${TEAM}
+  labels:
+    workshop.redhat.com/lab: "3"
+    workshop.redhat.com/config: ${CONFIG}
+spec:
+  backoffLimit: 0                 # a retried benchmark produces misleading numbers
+  activeDeadlineSeconds: 2700
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        workshop.redhat.com/lab: "3"
+        workshop.redhat.com/config: ${CONFIG}
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      restartPolicy: Never
+      serviceAccountName: benchmark           # MLflow: tenants chart; Thanos `view`: lab3-stations
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      initContainers:
+        - name: mark-start
+          image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+          command: ["python", "-c", "import time; open('/results/start_ts','w').write(str(time.time()))"]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: results, mountPath: /results}
+        - name: guidellm
+          image: ghcr.io/vllm-project/guidellm:v0.8.1
+          args:
+            - run
+            - --backend
+            - '{"kind":"openai_http","target":"${TARGET}","model":"gemma-4-31b","api_key":"$(MAAS_API_KEY)","request_format":"/v1/chat/completions","verify":false}'
+            - --profile
+            - '{"kind":"concurrent","streams":${STREAMS}}'
+            - --data
+            - kind=synthetic_text,prompt_tokens=1500,output_tokens=1500
+            - --constraint
+            - kind=max_requests,count=48
+            - --constraint
+            - kind=max_duration,seconds=240
+            - --output
+            - kind=json,path=/results/benchmarks.json
+          env:
+            - name: MAAS_API_KEY              # team key; empty/unused for plain-vllm (no auth)
+              valueFrom:
+                secretKeyRef: {name: maas-api-key, key: api-key, optional: true}
+            - name: HOME
+              value: /tmp
+          resources:
+            requests: {cpu: "1", memory: 2Gi}
+            limits: {cpu: "4", memory: 6Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: results, mountPath: /results}
+      containers:
+        - name: log-to-mlflow
+          # lab-runtime = python 3.12 + mlflow[kubernetes] (cluster-setup/cluster-a/images).
+          # Fallback if the image is not built yet: registry.access.redhat.com/ubi9/python-312 and
+          # prefix the command with: pip install -q "mlflow[kubernetes]>=3.10,<3.11" &&
+          image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+          command: ["python", "/scripts/log_to_mlflow.py", "/results/benchmarks.json"]
+          env:
+            - {name: MLFLOW_TRACKING_URI, value: "https://rh-ai.apps.ocp.paladinaura.com/mlflow"}
+            - {name: MLFLOW_WORKSPACE, value: "${TEAM}"}
+            - {name: MLFLOW_TRACKING_AUTH, value: "kubernetes-namespaced"}
+            - {name: MLFLOW_EXPERIMENT_NAME, value: "serving-benchmarks"}
+            - {name: MLFLOW_TRACKING_INSECURE_TLS, value: "true"}
+            - {name: BENCH_CONFIG, value: "${CONFIG}"}
+            - {name: BENCH_TEAM, value: "${TEAM}"}
+            - {name: BENCH_STATION, value: "${STATION}"}
+            - {name: LLMISVC_NAME, value: "${LLMISVC}"}
+            - {name: METRICS_NAMESPACE, value: "${TEAM}"}
+            - {name: THANOS_URL, value: "https://thanos-querier.openshift-monitoring.svc:9092"}
+            - {name: BENCH_PROMPT_TOKENS, value: "1500"}
+            - {name: BENCH_OUTPUT_TOKENS, value: "1500"}
+            - {name: BENCH_TARGET, value: "${TARGET}"}
+            - {name: BENCH_MODEL, value: "RedHatAI/gemma-4-31B-it-FP8-dynamic"}
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: results, mountPath: /results}
+            - {name: scripts, mountPath: /scripts}
+      volumes:
+        - name: results
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: lab3-benchmark-scripts     # created from benchmark/log_to_mlflow.py by run_round.sh

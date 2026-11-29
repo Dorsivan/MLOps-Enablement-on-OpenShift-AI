@@ -1,0 +1,11 @@
+# Reference overlay: same as ../../arbiter-deploy, plus a "staging" arbiter that
+# serves the prompts behind the `staging` alias side by side with production.
+#   sed -i "s/^namespace: .*/namespace: $(oc project -q)/" kustomization.yaml && oc apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: user1
+
+resources:
+  - ../../arbiter-deploy
+  - staging.yaml

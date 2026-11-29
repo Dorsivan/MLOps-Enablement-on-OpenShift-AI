@@ -1,0 +1,58 @@
+# Idempotent: creates buckets on the EXISTING MinIO (ns `minio`) for MLflow artifacts
+# and per-user pipeline artifacts. Credentials come from Secret workshop-infra/minio-admin.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-buckets
+  namespace: workshop-infra
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: buckets
+          image: registry.access.redhat.com/ubi9/python-312:latest
+          env:
+            - name: MINIO_ENDPOINT
+              value: http://minio-api.minio.svc:9000
+            - name: USERS
+              value: "15"
+            - name: TEAMS
+              value: "4"
+          envFrom:
+            - secretRef:
+                name: minio-admin       # MINIO_ACCESS_KEY / MINIO_SECRET_KEY
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -e
+              pip install --quiet --no-cache-dir boto3
+              python - <<'EOF'
+              import os, boto3
+              from botocore.exceptions import ClientError
+              s3 = boto3.client("s3", endpoint_url=os.environ["MINIO_ENDPOINT"],
+                                aws_access_key_id=os.environ["MINIO_ACCESS_KEY"],
+                                aws_secret_access_key=os.environ["MINIO_SECRET_KEY"],
+                                region_name="us-east-1")
+              names = ["mlflow-artifacts", "workshop-models"]
+              names += [f"pipelines-user{i}" for i in range(1, int(os.environ["USERS"]) + 1)]
+              names += [f"pipelines-team-{i}" for i in range(1, int(os.environ["TEAMS"]) + 1)]
+              existing = {b["Name"] for b in s3.list_buckets().get("Buckets", [])}
+              for n in names:
+                  if n in existing:
+                      print("exists ", n)
+                      continue
+                  s3.create_bucket(Bucket=n)
+                  print("created", n)
+              EOF

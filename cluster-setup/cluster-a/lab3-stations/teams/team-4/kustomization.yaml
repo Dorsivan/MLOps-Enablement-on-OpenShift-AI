@@ -1,0 +1,9 @@
+# team-4 (station-2); station partner: team-3.
+# Namespace, team RBAC, SA "benchmark" and the 2-GPU ResourceQuota come from the tenants chart.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: team-4
+resources:
+  - ../../base
+  - handover.yaml
+  - benchmark-metrics-view.yaml

@@ -1,0 +1,15 @@
+# ~33 GB FP8 weights + ~2 GB Eagle3 speculator. StorageClass "nfs" is the cluster default (RWX, Retain:
+# delete the PV/NFS dir manually after the workshop to reclaim space).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gemma-cache
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    workshop.redhat.com/lab: "3"
+spec:
+  accessModes: ["ReadWriteMany"]
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 80Gi

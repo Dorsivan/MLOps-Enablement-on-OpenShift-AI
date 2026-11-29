@@ -1,0 +1,79 @@
+# Keep in sync with tenants/values.yaml (users / teams)
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-participants
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - user1
+  - user2
+  - user3
+  - user4
+  - user5
+  - user6
+  - user7
+  - user8
+  - user9
+  - user10
+  - user11
+  - user12
+  - user13
+  - user14
+  - user15
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-facilitators
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - dorsi
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-team-1
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - user1
+  - user2
+  - user3
+  - user4
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-team-2
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - user5
+  - user6
+  - user7
+  - user8
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-team-3
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - user9
+  - user10
+  - user11
+  - user12
+---
+apiVersion: user.openshift.io/v1
+kind: Group
+metadata:
+  name: workshop-team-4
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+users:
+  - user13
+  - user14
+  - user15

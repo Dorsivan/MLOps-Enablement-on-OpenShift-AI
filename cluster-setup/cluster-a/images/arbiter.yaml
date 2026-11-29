@@ -1,0 +1,33 @@
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: arbiter
+spec:
+  lookupPolicy:
+    local: true
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: arbiter
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/Dorsivan/arbiter.git
+      ref: workshop
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: arbiter:workshop
+  # Build on a CPU worker: pods on ocp-gpu-worker-1 time out reaching the internal registry (2026-11-24)
+  nodeSelector:
+    kubernetes.io/hostname: ocp-worker-2
+  triggers:
+    - type: ConfigChange
+  resources:
+    limits: {cpu: "2", memory: 4Gi}

@@ -1,0 +1,26 @@
+# Credentials / local cluster access — never commit
+cluster-b-credentials
+*credentials*
+kubeconfig*
+*.kubeconfig
+
+# Real secrets (only *.example.yaml are committed)
+secrets.env
+*.secret.yaml
+cluster-setup/**/secrets/*.yaml
+!cluster-setup/**/secrets/*.example.yaml
+
+# Python / notebooks
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.xlsx
+mlruns/
+
+# Pipeline build output
+*.pipeline.yaml.tmp
+
+# Customer documents stay local
+SOW*.pdf
+*.pdf

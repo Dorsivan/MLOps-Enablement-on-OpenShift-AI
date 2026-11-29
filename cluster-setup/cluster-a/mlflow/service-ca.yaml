@@ -1,0 +1,9 @@
+# OpenShift service CA bundle (auto-filled key service-ca.crt) so MLflow can verify the
+# mlflow-db TLS certificate issued by the service CA.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workshop-service-ca
+  namespace: redhat-ods-applications
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"

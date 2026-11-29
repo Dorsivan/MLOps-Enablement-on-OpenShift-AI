@@ -1,0 +1,14 @@
+# Pins the team's GPU pods to station-2 nodes (label applied by cluster-setup/cluster-a/scripts/label-gpu-nodes.sh).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: LLMInferenceService}
+    patch: |-
+      - op: replace
+        path: /spec/template/nodeSelector/workshop.redhat.com~1gpu-role
+        value: station-2
+  - target: {kind: LLMInferenceService, name: gemma-pd}
+    patch: |-
+      - op: replace
+        path: /spec/prefill/template/nodeSelector/workshop.redhat.com~1gpu-role
+        value: station-2

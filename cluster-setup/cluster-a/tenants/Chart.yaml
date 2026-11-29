@@ -1,0 +1,5 @@
+apiVersion: v2
+name: workshop-tenants
+description: Per-participant and per-team namespaces for the MLOps workshop (cluster A, RHOAI 3.4)
+type: application
+version: 0.1.0

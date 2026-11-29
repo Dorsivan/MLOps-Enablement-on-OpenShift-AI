@@ -1,0 +1,57 @@
+# Optional end-to-end check: run arbiter (3 LLM calls per request) against the TEAM's Gemma
+# deployment, then load it with k6. Template vars (rendered by run_round.sh --k6, or sed):
+#   ${TEAM}    team-N
+#   ${TARGET}  e.g. https://maas.apps.ocp.paladinaura.com/team-1/gemma-agg   (no /v1)
+# Traces land in the team's MLflow workspace, experiment "arbiter-lab3", so you can see the
+# per-step latency of analyze/generate/review on each serving config.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arbiter
+  namespace: ${TEAM}
+  labels: {app.kubernetes.io/name: arbiter, workshop.redhat.com/lab: "3"}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: arbiter}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: arbiter}
+    spec:
+      serviceAccountName: benchmark
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: arbiter
+          image: image-registry.openshift-image-registry.svc:5000/workshop-images/arbiter:latest
+          ports: [{containerPort: 8000, name: http}]
+          env:
+            - {name: LLM_BACKEND, value: openai}
+            - {name: OPENAI_API_BASE, value: "${TARGET}/v1"}
+            - {name: MODEL_NAME, value: gemma-4-31b}
+            - name: OPENAI_API_KEY
+              valueFrom: {secretKeyRef: {name: maas-api-key, key: api-key}}
+            - {name: ARBITER_PROMPT_SOURCE, value: code}
+            - {name: MLFLOW_TRACKING_URI, value: "https://rh-ai.apps.ocp.paladinaura.com/mlflow"}
+            - {name: MLFLOW_WORKSPACE, value: "${TEAM}"}
+            - {name: MLFLOW_TRACKING_AUTH, value: kubernetes-namespaced}
+            - {name: MLFLOW_EXPERIMENT_NAME, value: arbiter-lab3}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arbiter
+  namespace: ${TEAM}
+spec:
+  selector: {app.kubernetes.io/name: arbiter}
+  ports: [{name: http, port: 8000, targetPort: 8000}]

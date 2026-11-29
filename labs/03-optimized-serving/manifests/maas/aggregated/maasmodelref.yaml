@@ -1,0 +1,11 @@
+# Publishes gemma-agg through MaaS at ${MAAS_URL}/<team-N>/gemma-agg/v1 .
+# Access + token budget: MaaSAuthPolicy/MaaSSubscription "workshop-team-N" in models-as-a-service
+# (pre-created by cluster-setup/cluster-a/lab3-stations/maas).
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: gemma-agg
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: gemma-agg

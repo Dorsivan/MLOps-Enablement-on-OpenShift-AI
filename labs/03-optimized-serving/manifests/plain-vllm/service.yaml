@@ -1,0 +1,15 @@
+# In-cluster only: no Route, no auth, no token limits, no metrics-aware routing.
+# That is exactly the point of the comparison with LLMInferenceService + MaaS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gemma-plain-vllm
+  labels:
+    app.kubernetes.io/name: gemma-plain-vllm
+spec:
+  selector:
+    app.kubernetes.io/name: gemma-plain-vllm
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

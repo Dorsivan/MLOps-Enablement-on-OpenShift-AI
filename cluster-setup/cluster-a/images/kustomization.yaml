@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: workshop-images
+# Builds run in-cluster from Git. They need the `workshop` branches pushed to GitHub
+# (Dorsivan/arbiter@workshop, Dorsivan/evaluation_library@workshop) before the first build.
+resources:
+  - arbiter.yaml
+  - lab-runtime.yaml

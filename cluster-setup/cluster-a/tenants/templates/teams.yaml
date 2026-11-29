@@ -1,0 +1,102 @@
+{{- $root := . }}
+{{- range $team, $members := .Values.teams }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $team }}
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    workshop.redhat.com/tenant: team
+    opendatahub.io/dashboard: "true"
+    openshift.io/user-monitoring: "true"
+  annotations:
+    openshift.io/display-name: "Workshop – {{ $team }} (Lab 3)"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-members
+  namespace: {{ $team }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-{{ $team }}}
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: {{ $root.Values.facilitatorGroup }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-edit
+  namespace: {{ $team }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-edit}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-{{ $team }}}
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: {{ $root.Values.facilitatorGroup }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-integration
+  namespace: {{ $team }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-integration}
+subjects:
+  - {kind: ServiceAccount, name: benchmark, namespace: {{ $team }}}
+  - {kind: ServiceAccount, name: default, namespace: {{ $team }}}
+  - {kind: ServiceAccount, name: pipeline-runner-dspa, namespace: {{ $team }}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: benchmark
+  namespace: {{ $team }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: workshop
+  namespace: {{ $team }}
+spec:
+  hard:
+{{ toYaml $root.Values.quota.team | indent 4 }}
+---
+{{ include "tenants.envConfigMap" (dict "root" $root "ns" $team "team" $team) }}
+{{- if and $root.Values.pipelines.enabled (eq $root.Values.pipelines.scope "team") }}
+---
+{{ include "tenants.dspa" (dict "root" $root "ns" $team) }}
+---
+# Members (users + their workbench SAs) use the team pipeline server
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dspa-api-access
+  namespace: {{ $team }}
+rules:
+  - apiGroups: ["datasciencepipelinesapplications.opendatahub.io"]
+    resources: ["datasciencepipelinesapplications", "datasciencepipelinesapplications/api"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dspa-api-access
+  namespace: {{ $team }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: dspa-api-access}
+subjects:
+{{- range $members }}
+  - {apiGroup: rbac.authorization.k8s.io, kind: User, name: {{ . }}}
+  - {kind: ServiceAccount, name: {{ $root.Values.workbench.name }}, namespace: {{ . }}}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: members-edit
+  namespace: {{ $team }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: edit}
+subjects:
+{{- range $members }}
+  - {apiGroup: rbac.authorization.k8s.io, kind: User, name: {{ . }}}
+  - {kind: ServiceAccount, name: {{ $root.Values.workbench.name }}, namespace: {{ . }}}
+{{- end }}
+{{- end }}
+{{- end }}

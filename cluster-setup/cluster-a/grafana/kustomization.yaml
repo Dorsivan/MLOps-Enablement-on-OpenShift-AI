@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: workshop-infra
+# Workshop Grafana (separate from your poc-grafana). Reads user-workload metrics from
+# thanos-querier; dashboards are every JSON file in ./dashboards (written with Lab 4).
+resources:
+  - grafana.yaml
+configMapGenerator:
+  - name: grafana-dashboards
+    files:
+      - dashboards/vllm-overview.json
+      - dashboards/llm-d-pd.json
+      - dashboards/maas-usage.json
+  - name: grafana-provisioning
+    files:
+      - provisioning/datasources.yaml
+      - provisioning/dashboards.yaml
+generatorOptions:
+  disableNameSuffixHash: true

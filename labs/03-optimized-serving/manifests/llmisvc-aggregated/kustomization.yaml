@@ -1,0 +1,7 @@
+# Round 1: 2 aggregated replicas (each replica does prefill AND decode) behind the llm-d EPP.
+# Namespace is set by the team overlay (overlays/teams/team-N/aggregated).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - llmisvc.yaml
+  - ../maas/aggregated

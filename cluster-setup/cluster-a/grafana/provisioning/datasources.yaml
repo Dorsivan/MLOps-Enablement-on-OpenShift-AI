@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: Thanos (user workload)
+    uid: thanos
+    type: prometheus
+    access: proxy
+    url: https://thanos-querier.openshift-monitoring.svc:9091
+    isDefault: true
+    jsonData:
+      httpHeaderName1: Authorization
+      tlsSkipVerify: true
+      timeInterval: 15s
+    secureJsonData:
+      httpHeaderValue1: "Bearer $__file{/etc/grafana-sa-token/token}"

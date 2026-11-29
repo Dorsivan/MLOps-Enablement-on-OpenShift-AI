@@ -1,0 +1,57 @@
+# Cluster-scoped, must be named `mlflow` (CRD validation). Served by the RHOAI gateway at
+# https://rh-ai.apps.ocp.paladinaura.com/mlflow ; each Data Science Project = MLflow workspace.
+# Secrets referenced here live in the namespace where the operator runs MLflow
+# (redhat-ods-applications) – created by scripts/create-secrets.sh.
+apiVersion: mlflow.opendatahub.io/v1
+kind: MLflow
+metadata:
+  name: mlflow
+spec:
+  replicas: 1
+  # Keep off GPU nodes (same rule as the POC gateways). ocp-gpu-worker-1 can't reach cluster
+  # Services; MLflow landing there made the gateway return 503 (2026-11-29).
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: feature.node.kubernetes.io/pci-10de.present
+                operator: DoesNotExist
+  workers: 4
+  backendStoreUriFrom:
+    name: mlflow-backend          # key: uri  -> postgresql://mlflow:***@mlflow-db.workshop-infra.svc:5432/mlflow
+    key: uri
+  registryStoreUriFrom:
+    name: mlflow-backend
+    key: uri
+  caBundleConfigMap:
+    name: workshop-service-ca     # verifies the mlflow-db cert (service CA)
+  serveArtifacts: true            # clients log artifacts through MLflow; no S3 creds in workbenches
+  artifactsDestination: s3://mlflow-artifacts
+  env:
+    - name: MLFLOW_S3_ENDPOINT_URL
+      value: http://minio-api.minio.svc:9000
+  envFrom:
+    - secretRef:
+        name: mlflow-s3            # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {cpu: "4", memory: 4Gi}
+  workspaceLabelSelector:
+    matchLabels:
+      opendatahub.io/dashboard: "true"
+  networkPolicyAdditionalEgressRules:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: workshop-infra
+      ports:
+        - port: 5432
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: minio
+      ports:
+        - port: 9000
+          protocol: TCP

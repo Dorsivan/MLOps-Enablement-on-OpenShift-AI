@@ -1,0 +1,604 @@
+# PIPELINE DEFINITION
+# Name: arbiter-prompt-ci
+# Description: Evaluate staging vs production prompts for arbiter, gate, and promote.
+# Inputs:
+#    dataset_name: str [Default: 'arbiter_k8s_manifests_v1']
+#    min_valid_yaml: float [Default: 0.95]
+#    mlflow_workspace: str
+#    no_regression_metric: str [Default: 'k8s_manifest_quality/mean']
+components:
+  comp-condition-1:
+    dag:
+      tasks:
+        promote:
+          cachingOptions: {}
+          componentRef:
+            name: comp-promote
+          inputs:
+            parameters:
+              from_alias:
+                runtimeValue:
+                  constant: staging
+              mlflow_workspace:
+                componentInputParameter: pipelinechannel--mlflow_workspace
+              prompt_names:
+                runtimeValue:
+                  constant:
+                  - arbiter-analyze-system
+                  - arbiter-analyze-user
+                  - arbiter-generate-system
+                  - arbiter-generate-user
+                  - arbiter-review-system
+                  - arbiter-review-user
+              to_alias:
+                runtimeValue:
+                  constant: production
+          taskInfo:
+            name: "promote staging \u2192 production"
+    inputDefinitions:
+      parameters:
+        pipelinechannel--gate-Output:
+          parameterType: BOOLEAN
+        pipelinechannel--mlflow_workspace:
+          parameterType: STRING
+  comp-evaluate-alias:
+    executorLabel: exec-evaluate-alias
+    inputDefinitions:
+      parameters:
+        dataset_name:
+          parameterType: STRING
+        mlflow_workspace:
+          parameterType: STRING
+        num_records:
+          parameterType: NUMBER_INTEGER
+        prompt_alias:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        metrics_out:
+          artifactType:
+            schemaTitle: system.Metrics
+            schemaVersion: 0.0.1
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-evaluate-alias-2:
+    executorLabel: exec-evaluate-alias-2
+    inputDefinitions:
+      parameters:
+        dataset_name:
+          parameterType: STRING
+        mlflow_workspace:
+          parameterType: STRING
+        num_records:
+          parameterType: NUMBER_INTEGER
+        prompt_alias:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        metrics_out:
+          artifactType:
+            schemaTitle: system.Metrics
+            schemaVersion: 0.0.1
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-gate:
+    executorLabel: exec-gate
+    inputDefinitions:
+      parameters:
+        baseline_json:
+          parameterType: STRING
+        candidate_json:
+          parameterType: STRING
+        min_valid_yaml:
+          parameterType: NUMBER_DOUBLE
+        mlflow_workspace:
+          parameterType: STRING
+        no_regression_metric:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: BOOLEAN
+  comp-load-dataset:
+    executorLabel: exec-load-dataset
+    inputDefinitions:
+      parameters:
+        dataset_name:
+          parameterType: STRING
+        mlflow_workspace:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: NUMBER_INTEGER
+  comp-promote:
+    executorLabel: exec-promote
+    inputDefinitions:
+      parameters:
+        from_alias:
+          parameterType: STRING
+        mlflow_workspace:
+          parameterType: STRING
+        prompt_names:
+          parameterType: LIST
+        to_alias:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-evaluate-alias:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - evaluate_alias
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef evaluate_alias(\n    mlflow_workspace: str,\n    dataset_name:\
+          \ str,\n    prompt_alias: str,\n    num_records: int,\n    metrics_out:\
+          \ dsl.Output[dsl.Metrics],\n) -> str:\n    \"\"\"Evaluate arbiter (in-process)\
+          \ with prompts resolved from `prompt_alias`.\n\n    Returns the metrics\
+          \ dict as JSON (consumed by the gate) and also emits KFP\n    Metrics so\
+          \ they show in the pipeline UI.\n    \"\"\"\n    import os as _os\n    _os.environ[\"\
+          MLFLOW_WORKSPACE\"] = mlflow_workspace  # submitting user's workspace (team\
+          \ pipeline server)\n    import json\n    import os\n\n    os.environ[\"\
+          ARBITER_PROMPT_ALIAS\"] = prompt_alias\n    from common import workshop_env,\
+          \ arbiter_eval\n\n    workshop_env.load_env(experiment=\"arbiter-eval\"\
+          , quiet=True)\n    workshop_env.setup_mlflow()\n\n    from app import prompt_store\n\
+          \    from llm_evaluation.pipelines import run_evaluation\n\n    prompt_store.clear_cache()\n\
+          \    versions = {\n        f\"arbiter-{step}-{role}\": prompt_store.get_prompt(step,\
+          \ role).version\n        for step in (\"analyze\", \"generate\", \"review\"\
+          )\n        for role in (\"system\", \"user\")\n    }\n\n    result = run_evaluation(\n\
+          \        dataset_name,\n        arbiter_eval.predict_inprocess,\n      \
+          \  arbiter_eval.CODE_SCORERS + arbiter_eval.llm_scorers() + [arbiter_eval.k8s_judge()],\n\
+          \        experiment_name=\"arbiter-eval\",\n        run_name=f\"kfp-{prompt_alias}\"\
+          ,\n        tags={\n            \"arbiter.prompt_alias\": prompt_alias,\n\
+          \            \"source\": \"kfp\",\n            **{f\"arbiter.prompt.{k}\"\
+          : str(v) for k, v in versions.items()},\n        },\n    )\n    metrics\
+          \ = {k: float(v) for k, v in result[\"metrics\"].items() if isinstance(v,\
+          \ (int, float))}\n    for k, v in metrics.items():\n        metrics_out.log_metric(k.replace(\"\
+          /\", \"_\"), v)\n    metrics[\"_mlflow_run_id\"] = result[\"run_id\"]  #\
+          \ type: ignore[assignment]\n    print(json.dumps(metrics, indent=2, default=str))\n\
+          \    return json.dumps(metrics, default=str)\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: MLFLOW_EXPERIMENT_NAME
+          value: arbiter-eval
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+    exec-evaluate-alias-2:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - evaluate_alias
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef evaluate_alias(\n    mlflow_workspace: str,\n    dataset_name:\
+          \ str,\n    prompt_alias: str,\n    num_records: int,\n    metrics_out:\
+          \ dsl.Output[dsl.Metrics],\n) -> str:\n    \"\"\"Evaluate arbiter (in-process)\
+          \ with prompts resolved from `prompt_alias`.\n\n    Returns the metrics\
+          \ dict as JSON (consumed by the gate) and also emits KFP\n    Metrics so\
+          \ they show in the pipeline UI.\n    \"\"\"\n    import os as _os\n    _os.environ[\"\
+          MLFLOW_WORKSPACE\"] = mlflow_workspace  # submitting user's workspace (team\
+          \ pipeline server)\n    import json\n    import os\n\n    os.environ[\"\
+          ARBITER_PROMPT_ALIAS\"] = prompt_alias\n    from common import workshop_env,\
+          \ arbiter_eval\n\n    workshop_env.load_env(experiment=\"arbiter-eval\"\
+          , quiet=True)\n    workshop_env.setup_mlflow()\n\n    from app import prompt_store\n\
+          \    from llm_evaluation.pipelines import run_evaluation\n\n    prompt_store.clear_cache()\n\
+          \    versions = {\n        f\"arbiter-{step}-{role}\": prompt_store.get_prompt(step,\
+          \ role).version\n        for step in (\"analyze\", \"generate\", \"review\"\
+          )\n        for role in (\"system\", \"user\")\n    }\n\n    result = run_evaluation(\n\
+          \        dataset_name,\n        arbiter_eval.predict_inprocess,\n      \
+          \  arbiter_eval.CODE_SCORERS + arbiter_eval.llm_scorers() + [arbiter_eval.k8s_judge()],\n\
+          \        experiment_name=\"arbiter-eval\",\n        run_name=f\"kfp-{prompt_alias}\"\
+          ,\n        tags={\n            \"arbiter.prompt_alias\": prompt_alias,\n\
+          \            \"source\": \"kfp\",\n            **{f\"arbiter.prompt.{k}\"\
+          : str(v) for k, v in versions.items()},\n        },\n    )\n    metrics\
+          \ = {k: float(v) for k, v in result[\"metrics\"].items() if isinstance(v,\
+          \ (int, float))}\n    for k, v in metrics.items():\n        metrics_out.log_metric(k.replace(\"\
+          /\", \"_\"), v)\n    metrics[\"_mlflow_run_id\"] = result[\"run_id\"]  #\
+          \ type: ignore[assignment]\n    print(json.dumps(metrics, indent=2, default=str))\n\
+          \    return json.dumps(metrics, default=str)\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: MLFLOW_EXPERIMENT_NAME
+          value: arbiter-eval
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+    exec-gate:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - gate
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef gate(\n    mlflow_workspace: str,\n    candidate_json: str,\n\
+          \    baseline_json: str,\n    min_valid_yaml: float,\n    no_regression_metric:\
+          \ str,\n) -> bool:\n    \"\"\"Decide whether `staging` (candidate) may replace\
+          \ `production` (baseline).\"\"\"\n    import os as _os\n    _os.environ[\"\
+          MLFLOW_WORKSPACE\"] = mlflow_workspace  # submitting user's workspace (team\
+          \ pipeline server)\n    import json\n    import mlflow\n\n    from common\
+          \ import workshop_env\n    from llm_evaluation.pipelines import compare_and_gate\n\
+          \n    workshop_env.load_env(experiment=\"arbiter-eval\", quiet=True)\n \
+          \   workshop_env.setup_mlflow()\n\n    candidate = {k: v for k, v in json.loads(candidate_json).items()\
+          \ if not k.startswith(\"_\")}\n    baseline = {k: v for k, v in json.loads(baseline_json).items()\
+          \ if not k.startswith(\"_\")}\n\n    passed, reasons = compare_and_gate(\n\
+          \        candidate,\n        baseline,\n        thresholds={\"is_valid_yaml/mean\"\
+          : min_valid_yaml},\n        must_not_regress=[no_regression_metric],\n \
+          \   )\n\n    with mlflow.start_run(run_name=\"kfp-gate\"):\n        mlflow.set_tags({\"\
+          source\": \"kfp\", \"gate.passed\": str(passed)})\n        mlflow.log_dict({\"\
+          passed\": passed, \"reasons\": reasons,\n                         \"candidate\"\
+          : candidate, \"baseline\": baseline}, \"gate.json\")\n    print((\"PASSED\"\
+          \ if passed else \"FAILED\") + \"\\n\" + \"\\n\".join(reasons))\n    return\
+          \ bool(passed)\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: MLFLOW_EXPERIMENT_NAME
+          value: arbiter-eval
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+    exec-load-dataset:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - load_dataset
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef load_dataset(mlflow_workspace: str, dataset_name: str) -> int:\n\
+          \    \"\"\"Create/merge the MLflow evaluation dataset; return the number\
+          \ of records.\"\"\"\n    import os as _os\n    _os.environ[\"MLFLOW_WORKSPACE\"\
+          ] = mlflow_workspace  # submitting user's workspace (team pipeline server)\n\
+          \    from common import workshop_env, arbiter_eval\n    from llm_evaluation\
+          \ import create_dataset\n\n    workshop_env.load_env(experiment=\"arbiter-eval\"\
+          , quiet=True)\n    workshop_env.setup_mlflow()\n    ds = create_dataset(\n\
+          \        name=dataset_name,\n        records=arbiter_eval.RECORDS,\n   \
+          \     tags={\"domain\": \"kubernetes-manifests\", \"source\": \"kfp\"},\n\
+          \    )\n    print(f\"dataset {dataset_name}: {len(arbiter_eval.RECORDS)}\
+          \ records\")\n    return len(arbiter_eval.RECORDS)\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: MLFLOW_EXPERIMENT_NAME
+          value: arbiter-eval
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+    exec-promote:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - promote
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef promote(mlflow_workspace: str, prompt_names: list, from_alias:\
+          \ str, to_alias: str) -> str:\n    \"\"\"Point `to_alias` at the versions\
+          \ currently behind `from_alias`, for every prompt.\"\"\"\n    import os\
+          \ as _os\n    _os.environ[\"MLFLOW_WORKSPACE\"] = mlflow_workspace  # submitting\
+          \ user's workspace (team pipeline server)\n    import json\n    import mlflow\n\
+          \n    from common import workshop_env\n\n    workshop_env.load_env(experiment=\"\
+          arbiter-eval\", quiet=True)\n    workshop_env.setup_mlflow()\n\n    moved\
+          \ = {}\n    for name in prompt_names:\n        src = mlflow.genai.load_prompt(f\"\
+          prompts:/{name}@{from_alias}\")\n        mlflow.genai.set_prompt_alias(name,\
+          \ alias=to_alias, version=src.version)\n        moved[name] = src.version\n\
+          \n    with mlflow.start_run(run_name=\"kfp-promote\"):\n        mlflow.set_tags({\"\
+          source\": \"kfp\", \"promotion\": f\"{from_alias}->{to_alias}\"})\n    \
+          \    mlflow.log_dict(moved, \"promoted_versions.json\")\n    print(json.dumps(moved,\
+          \ indent=2))\n    return json.dumps(moved)\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: MLFLOW_EXPERIMENT_NAME
+          value: arbiter-eval
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+pipelineInfo:
+  description: Evaluate staging vs production prompts for arbiter, gate, and promote.
+  name: arbiter-prompt-ci
+root:
+  dag:
+    tasks:
+      condition-1:
+        componentRef:
+          name: comp-condition-1
+        dependentTasks:
+        - gate
+        inputs:
+          parameters:
+            pipelinechannel--gate-Output:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: gate
+            pipelinechannel--mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+        taskInfo:
+          name: condition-1
+        triggerPolicy:
+          condition: inputs.parameter_values['pipelinechannel--gate-Output'] == true
+      evaluate-alias:
+        cachingOptions: {}
+        componentRef:
+          name: comp-evaluate-alias
+        dependentTasks:
+        - load-dataset
+        inputs:
+          parameters:
+            dataset_name:
+              componentInputParameter: dataset_name
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+            num_records:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: load-dataset
+            prompt_alias:
+              runtimeValue:
+                constant: staging
+        taskInfo:
+          name: evaluate staging
+      evaluate-alias-2:
+        cachingOptions: {}
+        componentRef:
+          name: comp-evaluate-alias-2
+        dependentTasks:
+        - load-dataset
+        inputs:
+          parameters:
+            dataset_name:
+              componentInputParameter: dataset_name
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+            num_records:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: load-dataset
+            prompt_alias:
+              runtimeValue:
+                constant: production
+        taskInfo:
+          name: evaluate production
+      gate:
+        cachingOptions: {}
+        componentRef:
+          name: comp-gate
+        dependentTasks:
+        - evaluate-alias
+        - evaluate-alias-2
+        inputs:
+          parameters:
+            baseline_json:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: evaluate-alias-2
+            candidate_json:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: evaluate-alias
+            min_valid_yaml:
+              componentInputParameter: min_valid_yaml
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+            no_regression_metric:
+              componentInputParameter: no_regression_metric
+        taskInfo:
+          name: gate
+      load-dataset:
+        cachingOptions: {}
+        componentRef:
+          name: comp-load-dataset
+        inputs:
+          parameters:
+            dataset_name:
+              componentInputParameter: dataset_name
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+        taskInfo:
+          name: load-dataset
+  inputDefinitions:
+    parameters:
+      dataset_name:
+        defaultValue: arbiter_k8s_manifests_v1
+        isOptional: true
+        parameterType: STRING
+      min_valid_yaml:
+        defaultValue: 0.95
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      mlflow_workspace:
+        parameterType: STRING
+      no_regression_metric:
+        defaultValue: k8s_manifest_quality/mean
+        isOptional: true
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.2
+---
+platforms:
+  kubernetes:
+    deploymentSpec:
+      executors:
+        exec-evaluate-alias:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key
+        exec-evaluate-alias-2:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key
+        exec-gate:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key
+        exec-load-dataset:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key
+        exec-promote:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key

@@ -1,0 +1,71 @@
+# Lab 4, part C: TrustyAI LMEvalJob against the shared model through MaaS (solution).
+#
+#   oc apply -n $NS -f lmeval/solution/lmevaljob.yaml
+#   oc get lmevaljob arbiter-model-ifeval -w          # Pending → Running → Complete
+#   python lmeval/solution/lmeval_to_mlflow.py         # copy the results into MLflow
+#
+# Cluster A runs TrustyAI with permitOnline=deny, so the job is OFFLINE: datasets,
+# tokenizer and NLTK data come from the PVC `lmeval-data`, pre-staged by
+# cluster-setup/cluster-a/lmeval-datasets (mounted at /opt/app-root/src/hf_home).
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: LMEvalJob
+metadata:
+  name: arbiter-model-ifeval
+  labels:
+    app.kubernetes.io/part-of: mlops-workshop
+    workshop.redhat.com/lab: "4"
+spec:
+  # OpenAI-compatible /v1/chat/completions (generate-until tasks only)
+  model: local-chat-completions
+  modelArgs:
+    - name: model
+      value: qwen3-30b
+    - name: base_url
+      value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1/chat/completions
+    - name: num_concurrent
+      value: "4"
+    - name: max_retries
+      value: "3"
+    - name: tokenized_requests
+      value: "False"
+    # Loaded from the offline HF cache on the PVC
+    - name: tokenizer
+      value: Qwen/Qwen3-30B-A3B-Instruct-2507
+    # The MaaS route uses the cluster ingress certificate; set to "True" if it's publicly trusted
+    - name: verify_certificate
+      value: "False"
+  chatTemplate:
+    enabled: true
+  taskList:
+    taskNames:
+      - ifeval
+  limit: "100"            # first 100 prompts: a few minutes against the shared model
+  logSamples: true
+  batchSize: "1"
+  allowOnline: false
+  allowCodeExecution: false
+  offline:
+    storage:
+      pvcName: lmeval-data
+  pod:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                  operator: DoesNotExist
+    container:
+      env:
+        # lm-eval's OpenAI-compatible clients send `Authorization: Bearer $OPENAI_API_KEY`
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: maas-api-key
+              key: api-key
+        # ifeval sentence splitting (punkt) from the PVC
+        - name: NLTK_DATA
+          value: /opt/app-root/src/hf_home/nltk_data
+      resources:
+        requests: {cpu: "1", memory: 4Gi}
+        limits: {cpu: "2", memory: 8Gi}

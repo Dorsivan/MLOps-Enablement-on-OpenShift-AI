@@ -1,0 +1,1063 @@
+{
+ "uid": "workshop-vllm-overview",
+ "title": "Workshop \u00b7 vLLM overview",
+ "description": "vLLM engine metrics per LLMInferenceService",
+ "tags": [
+  "vllm",
+  "mlops-workshop"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": true,
+ "refresh": "10s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "namespace",
+    "label": "Namespace",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "thanos"
+    },
+    "query": {
+     "query": "label_values(vllm:num_requests_running, namespace)",
+     "refId": "namespace-q"
+    },
+    "definition": "label_values(vllm:num_requests_running, namespace)",
+    "refresh": 2,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".*",
+    "current": {},
+    "sort": 1,
+    "hide": 0
+   },
+   {
+    "name": "isvc",
+    "label": "LLMInferenceService",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "thanos"
+    },
+    "query": {
+     "query": "label_values(vllm:num_requests_running{namespace=~\"$namespace\"}, llm_isvc_name)",
+     "refId": "isvc-q"
+    },
+    "definition": "label_values(vllm:num_requests_running{namespace=~\"$namespace\"}, llm_isvc_name)",
+    "refresh": 2,
+    "multi": true,
+    "includeAll": true,
+    "allValue": ".*",
+    "current": {},
+    "sort": 1,
+    "hide": 0
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "type": "text",
+   "title": "",
+   "options": {
+    "mode": "markdown",
+    "content": "**vLLM overview** \u00b7 metrics scraped from the KServe `LLMInferenceService` vLLM engine PodMonitors (`kserve-llm-isvc-vllm-engine*`) into user-workload monitoring. Labels: `namespace`, `llm_isvc_name`, `llm_isvc_role` (both / prefill / decode), `model_name`, `pod`. Lab 4 (part D) and Lab 3 analysis."
+   },
+   "id": 1,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 3,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "type": "row",
+   "title": "Load",
+   "id": 2,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 3
+   },
+   "panels": []
+  },
+  {
+   "type": "stat",
+   "title": "Running requests",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum(vllm:num_requests_running{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"})",
+     "legendFormat": "",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 3,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 0,
+    "y": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Waiting requests",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum(vllm:num_requests_waiting{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"})",
+     "legendFormat": "",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 4,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 6,
+    "y": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Generation tokens/s",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum(rate(vllm:generation_tokens_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 5,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 12,
+    "y": 4
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Request success/s",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum(rate(vllm:request_success_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 6,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 6,
+    "x": 18,
+    "y": 4
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Running vs waiting requests per pod",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (pod) (vllm:num_requests_running{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"})",
+     "legendFormat": "running {{pod}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (pod) (vllm:num_requests_waiting{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"})",
+     "legendFormat": "waiting {{pod}}",
+     "refId": "B",
+     "range": true
+    }
+   ],
+   "id": 7,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Token throughput (tokens/s)",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (llm_isvc_name) (rate(vllm:prompt_tokens_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "prompt {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (llm_isvc_name) (rate(vllm:generation_tokens_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "generation {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    }
+   ],
+   "id": 8,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   }
+  },
+  {
+   "type": "row",
+   "title": "Latency",
+   "id": 9,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "panels": []
+  },
+  {
+   "type": "timeseries",
+   "title": "Time to first token (TTFT)",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:time_to_first_token_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p50 {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:time_to_first_token_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p95 {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le, namespace, llm_isvc_name) (rate(vllm:time_to_first_token_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p99 {{llm_isvc_name}}",
+     "refId": "C",
+     "range": true
+    }
+   ],
+   "id": 10,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 17
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Inter-token latency (ITL)",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:inter_token_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p50 {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:inter_token_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p95 {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le, namespace, llm_isvc_name) (rate(vllm:inter_token_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p99 {{llm_isvc_name}}",
+     "refId": "C",
+     "range": true
+    }
+   ],
+   "id": 11,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 17
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "End-to-end request latency",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:e2e_request_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p50 {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:e2e_request_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p95 {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le, namespace, llm_isvc_name) (rate(vllm:e2e_request_latency_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p99 {{llm_isvc_name}}",
+     "refId": "C",
+     "range": true
+    }
+   ],
+   "id": 12,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 25
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Queue time",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_queue_time_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p50 {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_queue_time_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p95 {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_queue_time_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "p99 {{llm_isvc_name}}",
+     "refId": "C",
+     "range": true
+    }
+   ],
+   "id": 13,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 25
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Prefill vs decode time per request (p95)",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_prefill_time_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "prefill {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_decode_time_seconds_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "decode {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    }
+   ],
+   "id": 14,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 33
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Prompt / generation length per request (p50)",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_prompt_tokens_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "prompt tokens {{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "histogram_quantile(0.5, sum by (le, namespace, llm_isvc_name) (rate(vllm:request_generation_tokens_bucket{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])))",
+     "legendFormat": "generation tokens {{llm_isvc_name}}",
+     "refId": "B",
+     "range": true
+    }
+   ],
+   "id": 15,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 33
+   }
+  },
+  {
+   "type": "row",
+   "title": "Cache",
+   "id": 16,
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 41
+   },
+   "panels": []
+  },
+  {
+   "type": "timeseries",
+   "title": "KV cache usage",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "max by (pod) (vllm:kv_cache_usage_perc{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"})",
+     "legendFormat": "{{pod}}",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 17,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 42
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Prefix cache hit rate",
+   "description": "arbiter sends long, repeated system prompts, so this should be high for the shared model.",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (llm_isvc_name) (rate(vllm:prefix_cache_hits_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])) / clamp_min(sum by (llm_isvc_name) (rate(vllm:prefix_cache_queries_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval])), 1)",
+     "legendFormat": "{{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 18,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 42
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Preemptions/s",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (pod) (rate(vllm:num_preemptions_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "{{pod}}",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 19,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 50
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Cached prompt tokens/s",
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "thanos"
+     },
+     "expr": "sum by (llm_isvc_name) (rate(vllm:prompt_tokens_cached_total{namespace=~\"$namespace\", llm_isvc_name=~\"$isvc\"}[$__rate_interval]))",
+     "legendFormat": "{{llm_isvc_name}}",
+     "refId": "A",
+     "range": true
+    }
+   ],
+   "id": 20,
+   "datasource": {
+    "type": "prometheus",
+    "uid": "thanos"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 50
+   }
+  }
+ ]
+}

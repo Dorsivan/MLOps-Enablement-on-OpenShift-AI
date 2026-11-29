@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: lmeval-data-prep
+  labels:
+    app.kubernetes.io/part-of: mlops-workshop
+  annotations:
+    # Run as an Argo CD Sync hook after the PVC (wave 0) exists. Re-created on
+    # every sync; the script is idempotent (marker file), so re-runs are cheap.
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: mlops-workshop
+    spec:
+      restartPolicy: OnFailure
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: prep
+          # Same image the TrustyAI operator uses for LMEvalJob pods on cluster A
+          # (trustyai-service-operator-config: lmes-pod-image, RHOAI 3.4.4).
+          image: registry.redhat.io/rhoai/odh-ta-lmes-job-rhel9@sha256:ebbf8deb41bd0ce2b6a6fa593ffbdfcc10a53a888c1b887b4119cf43aea1b8d6
+          command: ["python", "/scripts/prep.py"]
+          env:
+            - name: HF_HOME
+              value: /opt/app-root/src/hf_home
+            - name: TASKS
+              valueFrom: {configMapKeyRef: {name: lmeval-data-prep, key: TASKS}}
+            - name: TOKENIZER
+              valueFrom: {configMapKeyRef: {name: lmeval-data-prep, key: TOKENIZER}}
+          volumeMounts:
+            - {name: data, mountPath: /opt/app-root/src/hf_home}
+            - {name: scripts, mountPath: /scripts}
+          resources:
+            requests: {cpu: 200m, memory: 1Gi}
+            limits: {cpu: "1", memory: 4Gi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: lmeval-data}
+        - name: scripts
+          configMap: {name: lmeval-data-prep, items: [{key: prep.py, path: prep.py}]}

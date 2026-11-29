@@ -1,0 +1,15 @@
+# The benchmark Job's log_to_mlflow.py reads vLLM prefill/decode/queue-time histograms from
+# thanos-querier's TENANCY port (9092, ?namespace=<team ns>). That port only needs `view` on the
+# namespace, so SA `benchmark` gets exactly that, and only in its own team namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lab3-benchmark-metrics-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: benchmark
+    namespace: team-4

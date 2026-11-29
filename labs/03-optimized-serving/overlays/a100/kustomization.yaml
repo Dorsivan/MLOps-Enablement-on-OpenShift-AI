@@ -1,0 +1,15 @@
+# Profile a100 (default): 1x A100-80GB per node, no RDMA on the IBM Cloud VPC nodes.
+#  - prefill and decode land on DIFFERENT nodes -> KV cache travels over TCP (UCX_TLS=tcp,cuda_copy)
+#  - A100 has no FP8 tensor cores -> vLLM runs the FP8-dynamic checkpoint as weight-only FP8 (Marlin W8A16)
+# The base manifests already carry these values; this component only documents/forces them.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: LLMInferenceService, name: gemma-pd}
+    patch: |-
+      - op: replace
+        path: /spec/template/containers/0/env/3/value
+        value: "tcp,cuda_copy"
+      - op: replace
+        path: /spec/prefill/template/containers/0/env/3/value
+        value: "tcp,cuda_copy"

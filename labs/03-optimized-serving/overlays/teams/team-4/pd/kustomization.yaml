@@ -1,0 +1,9 @@
+# team-4, pd config, station-2, A100 (the only GPU profile; H100 is not available).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: team-4
+resources:
+  - ../../../../manifests/llmisvc-pd
+components:
+  - ../../../stations/station-2
+  - ../../../a100

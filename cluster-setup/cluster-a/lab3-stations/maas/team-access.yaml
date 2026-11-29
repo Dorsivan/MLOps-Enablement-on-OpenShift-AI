@@ -1,0 +1,162 @@
+# Who may call the team's Lab 3 models through MaaS, and their token budget.
+# A team key is created with: POST $MAAS_URL/maas-api/v1/api-keys {"subscription":"workshop-team-N"} (lab README step 0).
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: workshop-team-1
+  namespace: models-as-a-service
+spec:
+  modelRefs:
+    - {name: gemma-agg, namespace: team-1}
+    - {name: gemma-pd, namespace: team-1}
+  subjects:
+    groups:
+      - name: workshop-team-1
+      - name: workshop-facilitators
+    users: []
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: workshop-team-1
+  namespace: models-as-a-service
+spec:
+  owner:
+    groups:
+      - name: workshop-team-1
+    users: []
+  modelRefs:
+    # Generous: the guidellm sweep pushes ~16 x 3000 tokens concurrently; it must measure the
+    # model, not the rate limiter.
+    - name: gemma-agg
+      namespace: team-1
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+    - name: gemma-pd
+      namespace: team-1
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+  # Lower than workshop-participants (10): keys created WITHOUT an explicit "subscription"
+  # must keep binding to the shared-model subscription (Labs 1/2/4). Team keys name it explicitly.
+  priority: 5
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: workshop-team-2
+  namespace: models-as-a-service
+spec:
+  modelRefs:
+    - {name: gemma-agg, namespace: team-2}
+    - {name: gemma-pd, namespace: team-2}
+  subjects:
+    groups:
+      - name: workshop-team-2
+      - name: workshop-facilitators
+    users: []
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: workshop-team-2
+  namespace: models-as-a-service
+spec:
+  owner:
+    groups:
+      - name: workshop-team-2
+    users: []
+  modelRefs:
+    # Generous: the guidellm sweep pushes ~16 x 3000 tokens concurrently; it must measure the
+    # model, not the rate limiter.
+    - name: gemma-agg
+      namespace: team-2
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+    - name: gemma-pd
+      namespace: team-2
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+  # Lower than workshop-participants (10): keys created WITHOUT an explicit "subscription"
+  # must keep binding to the shared-model subscription (Labs 1/2/4). Team keys name it explicitly.
+  priority: 5
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: workshop-team-3
+  namespace: models-as-a-service
+spec:
+  modelRefs:
+    - {name: gemma-agg, namespace: team-3}
+    - {name: gemma-pd, namespace: team-3}
+  subjects:
+    groups:
+      - name: workshop-team-3
+      - name: workshop-facilitators
+    users: []
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: workshop-team-3
+  namespace: models-as-a-service
+spec:
+  owner:
+    groups:
+      - name: workshop-team-3
+    users: []
+  modelRefs:
+    # Generous: the guidellm sweep pushes ~16 x 3000 tokens concurrently; it must measure the
+    # model, not the rate limiter.
+    - name: gemma-agg
+      namespace: team-3
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+    - name: gemma-pd
+      namespace: team-3
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+  # Lower than workshop-participants (10): keys created WITHOUT an explicit "subscription"
+  # must keep binding to the shared-model subscription (Labs 1/2/4). Team keys name it explicitly.
+  priority: 5
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: workshop-team-4
+  namespace: models-as-a-service
+spec:
+  modelRefs:
+    - {name: gemma-agg, namespace: team-4}
+    - {name: gemma-pd, namespace: team-4}
+  subjects:
+    groups:
+      - name: workshop-team-4
+      - name: workshop-facilitators
+    users: []
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: workshop-team-4
+  namespace: models-as-a-service
+spec:
+  owner:
+    groups:
+      - name: workshop-team-4
+    users: []
+  modelRefs:
+    # Generous: the guidellm sweep pushes ~16 x 3000 tokens concurrently; it must measure the
+    # model, not the rate limiter.
+    - name: gemma-agg
+      namespace: team-4
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+    - name: gemma-pd
+      namespace: team-4
+      tokenRateLimits:
+        - {limit: 20000000, window: 1m}
+  # Lower than workshop-participants (10): keys created WITHOUT an explicit "subscription"
+  # must keep binding to the shared-model subscription (Labs 1/2/4). Team keys name it explicitly.
+  priority: 5

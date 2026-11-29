@@ -1,0 +1,35 @@
+# k6 Job against the team's arbiter. ConfigMap lab3-k6-script is created by run_round.sh --k6
+#   oc -n ${TEAM} create configmap lab3-k6-script --from-file=benchmark/k6/load_test.js
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: k6-${CONFIG}-
+  namespace: ${TEAM}
+  labels: {workshop.redhat.com/lab: "3", workshop.redhat.com/config: "${CONFIG}"}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: k6
+          image: docker.io/grafana/k6:1.3.0
+          args: ["run", "--summary-trend-stats", "avg,med,p(95)", "/scripts/load_test.js"]
+          env:
+            - {name: BASE_URL, value: "http://arbiter.${TEAM}.svc:8000"}
+            - {name: CONFIG, value: "${CONFIG}"}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes:
+        - name: scripts
+          configMap: {name: lab3-k6-script}

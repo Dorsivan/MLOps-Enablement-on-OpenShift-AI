@@ -1,0 +1,76 @@
+# Lab 2 — deploy arbiter into YOUR namespace.
+#
+#   NS=$(oc project -q)                                   # e.g. user3
+#   sed -i "s/^namespace: .*/namespace: ${NS}/" kustomization.yaml
+#   #   (or, if kustomize is installed: kustomize edit set namespace ${NS})
+#   oc create secret generic maas-api-key -n ${NS} --from-file=api-key=$HOME/.maas/api-key   # once
+#   oc apply -k .
+#   oc rollout status deploy/arbiter -n ${NS}
+#
+# The base creates: ServiceAccount arbiter, RoleBinding arbiter-mlflow-integration
+# (→ ClusterRole mlflow-operator-mlflow-integration), ConfigMap arbiter-config,
+# Deployment/Service/Route arbiter. MLFLOW_WORKSPACE comes from the pod namespace
+# and OPENAI_API_KEY from Secret maas-api-key (key: api-key).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: user1
+
+resources:
+  - https://github.com/Dorsivan/arbiter//manifests?ref=workshop
+  # Local alternative (branch not pushed yet / no GitHub access from the cluster):
+  # clone https://github.com/Dorsivan/arbiter (branch workshop) next to this repo, then
+  # - ../../../../arbiter/manifests
+
+images:
+  # The base already maps "arbiter" to quay.io/rh-ee-dsivan/arbiter; override both names
+  # so the in-cluster build (workshop-images/arbiter:workshop) is used either way.
+  - name: quay.io/rh-ee-dsivan/arbiter
+    newName: image-registry.openshift-image-registry.svc:5000/workshop-images/arbiter
+    newTag: workshop
+  - name: arbiter
+    newName: image-registry.openshift-image-registry.svc:5000/workshop-images/arbiter
+    newTag: workshop
+
+configMapGenerator:
+  - name: arbiter-config
+    behavior: replace
+    literals:
+      - LLM_BACKEND=openai
+      - OPENAI_API_BASE=https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+      - MODEL_NAME=qwen3-30b
+      - MLFLOW_TRACKING_URI=https://rh-ai.apps.ocp.paladinaura.com/mlflow
+      - MLFLOW_TRACKING_AUTH=kubernetes-namespaced
+      - MLFLOW_EXPERIMENT_NAME=arbiter
+      - ARBITER_PROMPT_SOURCE=registry
+      - ARBITER_PROMPT_ALIAS=production
+      - ARBITER_PROMPT_CACHE_TTL=30
+      - ARBITER_TEMPERATURE=0.2
+
+generatorOptions:
+  # Stable name so `oc set env`/the notebook can reference arbiter-config directly
+  disableNameSuffixHash: true
+
+patches:
+  # Keep arbiter off GPU nodes (same rule as every other workshop CPU workload)
+  - target:
+      kind: Deployment
+      name: arbiter
+    patch: |-
+      - op: add
+        path: /spec/template/spec/affinity
+        value:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: feature.node.kubernetes.io/pci-10de.present
+                      operator: DoesNotExist
+  # The tenants chart already binds SA `arbiter` to mlflow-operator-mlflow-integration in every
+  # user namespace. Drop the base's own RoleBinding so participants don't hit RBAC escalation checks.
+  - patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: RoleBinding
+      metadata:
+        name: arbiter-mlflow-integration

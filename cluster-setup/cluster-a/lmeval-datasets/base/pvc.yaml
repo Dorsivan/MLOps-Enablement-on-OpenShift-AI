@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lmeval-data
+  labels:
+    app.kubernetes.io/part-of: mlops-workshop
+    app.kubernetes.io/component: lmeval-offline-data
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  # Cluster A default StorageClass is `nfs` (RWX). LMEvalJob mounts this PVC at
+  # /opt/app-root/src/hf_home (= HF_HOME inside the LMES job image).
+  accessModes: ["ReadWriteMany"]
+  storageClassName: nfs
+  resources:
+    requests:
+      storage: 5Gi

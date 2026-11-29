@@ -1,0 +1,76 @@
+# Pre-caches the Lab 3 model into the gemma-cache PVC so a deployment only loads weights (minutes),
+# instead of downloading 33 GB per pod at deploy time. Idempotent (skips files already present),
+# re-run on every sync of the lab3-stations app.
+#   /cache/gemma-4-31b-it-fp8-dynamic          <- RedHatAI/gemma-4-31B-it-FP8-dynamic   (pvc://gemma-cache/gemma-4-31b-it-fp8-dynamic)
+#   /cache/gemma-4-31b-it-fp8-dynamic/eagle3   <- RedHatAI/gemma-4-31B-it-speculator.eagle3 (stretch; = /mnt/models/eagle3 in the pod)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gemma-download
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    workshop.redhat.com/lab: "3"
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 7200
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector:
+        node-role.kubernetes.io/worker: ""
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: download
+          image: registry.access.redhat.com/ubi9/python-312:latest
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              pip install --quiet --no-cache-dir "huggingface_hub[hf_xet]>=0.34"
+              python - <<'PY'
+              import os
+              from huggingface_hub import snapshot_download
+              token = os.environ.get("HF_TOKEN") or None
+              targets = [
+                  ("RedHatAI/gemma-4-31B-it-FP8-dynamic", "/cache/gemma-4-31b-it-fp8-dynamic"),
+                  ("RedHatAI/gemma-4-31B-it-speculator.eagle3", "/cache/gemma-4-31b-it-fp8-dynamic/eagle3"),
+              ]
+              for repo, path in targets:
+                  print(f"==> {repo} -> {path}", flush=True)
+                  snapshot_download(repo_id=repo, local_dir=path, token=token, max_workers=8,
+                                    allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "*.jinja", "*.py"])
+              print("done", flush=True)
+              PY
+              du -sh /cache/* || true
+          env:
+            - name: HOME
+              value: /tmp
+            - name: HF_HOME
+              value: /tmp/hf
+            - name: HF_TOKEN                     # optional; Secret from scripts/create-secrets.sh
+              valueFrom:
+                secretKeyRef: {name: hf-token, key: HF_TOKEN, optional: true}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: "2", memory: 4Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: cache, mountPath: /cache}
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: gemma-cache

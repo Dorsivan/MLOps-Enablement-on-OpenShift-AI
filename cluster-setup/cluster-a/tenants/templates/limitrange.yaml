@@ -1,0 +1,21 @@
+{{- /* Quotas require requests on every pod; pipeline step pods and Jobs often omit them. */}}
+{{- $namespaces := list }}
+{{- range $i := until (int .Values.userCount) }}{{ $namespaces = append $namespaces (printf "user%d" (add $i 1)) }}{{ end }}
+{{- range $team, $_ := .Values.teams }}{{ $namespaces = append $namespaces $team }}{{ end }}
+{{- range $ns := $namespaces }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: workshop-defaults
+  namespace: {{ $ns }}
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 100m
+        memory: 256Mi
+      default:
+        cpu: "1"
+        memory: 2Gi
+{{- end }}

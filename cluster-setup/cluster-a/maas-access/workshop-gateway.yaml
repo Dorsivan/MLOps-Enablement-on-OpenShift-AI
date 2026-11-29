@@ -1,0 +1,60 @@
+# Same pattern as the POC namespaces (maas-poc-gateway): a per-namespace Gateway whose pod stays
+# off GPU nodes, exposed through an edge Route. The maas-controller attaches the generated
+# AuthPolicy / TokenRateLimitPolicy to the model's HTTPRoute on this gateway.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: workshop-gateway-infra
+  namespace: workshop-models
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: feature.node.kubernetes.io/pci-10de.present
+                        operator: DoesNotExist
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: workshop-gateway
+  namespace: workshop-models
+  labels:
+    istio.io/rev: openshift-gateway
+spec:
+  gatewayClassName: data-science-gateway-class
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: workshop-gateway-infra
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: maas-gateway
+  namespace: workshop-models
+spec:
+  host: maas-gateway-workshop-models.apps.ocp.paladinaura.com
+  to:
+    kind: Service
+    name: workshop-gateway-data-science-gateway-class
+    weight: 100
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# No GPU. Workshop model gateway (POC pattern), maas-api key route, MaaS access policies, Limitador metrics.
+resources:
+  - workshop-gateway.yaml
+  - maas-route.yaml
+  - maas-policies.yaml
+  - limitador-podmonitor.yaml
+  - payload-processing-netpol.yaml

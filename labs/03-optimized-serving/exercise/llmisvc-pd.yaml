@@ -1,0 +1,118 @@
+# Lab 3 / round 2 exercise. Fill the TODOs, then:
+#   oc apply -n team-N -f exercise/llmisvc-pd.yaml -f manifests/maas/pd/maasmodelref.yaml
+# Reference: manifests/llmisvc-pd/llmisvc.yaml
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: gemma-pd
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    workshop.redhat.com/lab: "3"
+    workshop.redhat.com/config: pd-split
+spec:
+  baseRefs:
+    - name: v3-5-0-kserve-config-llm-decode-template    # main (decode) pool + llm-d-routing-sidecar
+    - name: v3-5-0-kserve-config-llm-prefill-template   # spec.prefill pool
+    - name: v3-5-0-kserve-config-llm-scheduler
+    - name: v3-5-0-kserve-config-llm-router-route
+  model:
+    name: gemma-4-31b
+    uri: pvc://gemma-cache/gemma-4-31b-it-fp8-dynamic
+  replicas: 1                # decode pool
+  router:
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+    route: {}
+    scheduler: {}            # with spec.prefill set, the EPP runs its prefill/decode profile
+  # ---------------- decode pool (main) ----------------
+  template:
+    nodeSelector:
+      workshop.redhat.com/gpu-role: TODO
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    containers:
+      - name: main
+        args:
+          - --max-model-len
+          - "16384"
+          - --max-num-seqs
+          - "32"
+          - --gpu-memory-utilization
+          - "0.92"
+          - --enable-prefix-caching
+          - --enable-force-include-usage
+          - --enable-prompt-tokens-details
+        env:
+          - name: HF_HUB_OFFLINE
+            value: "1"
+          # NIXL side channel must advertise the pod IP
+          - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef: {fieldPath: status.podIP}
+          # TODO: decode pod role in the KV transfer: kv_producer or kv_consumer?
+          - name: VLLM_ADDITIONAL_ARGS
+            value: "--kv_transfer_config '{\"kv_connector\":\"NixlConnector\",\"kv_role\":\"TODO\"}'"
+          # UCX transport: TCP between the single-GPU A100 nodes (no RDMA, no NVLink between P and D).
+          - name: UCX_TLS
+            value: "tcp,cuda_copy"
+          - name: KSERVE_INFER_ROCE
+            value: "false"
+          - name: UCX_PROTO_INFO
+            value: "y"
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+            cpu: "8"
+            memory: 64Gi
+          requests:
+            cpu: "4"
+            memory: 48Gi
+  # ---------------- prefill pool ----------------
+  # TODO: which top-level field turns on disaggregation? (hint: oc explain llminferenceservice.spec)
+  TODO_FIELD:
+    replicas: 1
+    template:
+      nodeSelector:
+        workshop.redhat.com/gpu-role: TODO
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: main
+          args:
+            - --max-model-len
+            - "16384"
+            - --max-num-seqs
+            - "32"
+            - --gpu-memory-utilization
+            - "0.92"
+            - --enable-prefix-caching
+            - --enable-force-include-usage
+            - --enable-prompt-tokens-details
+          env:
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+              valueFrom:
+                fieldRef: {fieldPath: status.podIP}
+            - name: VLLM_ADDITIONAL_ARGS
+              value: "--kv_transfer_config '{\"kv_connector\":\"NixlConnector\",\"kv_role\":\"TODO\"}'"
+            - name: UCX_TLS
+              value: "tcp,cuda_copy"
+            - name: KSERVE_INFER_ROCE
+              value: "false"
+            - name: UCX_PROTO_INFO
+              value: "y"
+          resources:
+            limits:
+              nvidia.com/gpu: "1"
+              cpu: "8"
+              memory: 64Gi
+            requests:
+              cpu: "4"
+              memory: 48Gi

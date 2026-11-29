@@ -1,0 +1,17 @@
+# Lab 3 stations (ArgoCD app "workshop-lab3-stations", sync wave 5, MANUAL sync).
+# Creates: gemma-cache PVC + download Job in team-1..4 and workshop-models, station-handover RBAC,
+# MaaS auth/subscriptions for the team models. Does NOT deploy any model (teams do that in the lab;
+# the plain-vLLM baseline has its own app, see argocd/plain-vllm-app.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      workshop.redhat.com/part-of: mlops-workshop
+    includeSelectors: false
+resources:
+  - teams/team-1
+  - teams/team-2
+  - teams/team-3
+  - teams/team-4
+  - models
+  - maas

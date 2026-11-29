@@ -1,0 +1,20 @@
+# Workshop lab dependencies (installed in every participant workbench).
+# Python 3.12 (RHOAI 2025.2 workbench images).
+
+# Applications under test — workshop branches (see docs/labs/conventions.md)
+arbiter @ git+https://github.com/Dorsivan/arbiter@workshop
+llm_evaluation @ git+https://github.com/Dorsivan/evaluation_library@workshop
+
+# MLflow client. PIN to the RHOAI 3.4 MLflow server version once known
+# (labs/00-setup/check_env.ipynb prints it), e.g. mlflow[kubernetes]==3.10.1
+mlflow[kubernetes]>=3.10,<3.11
+
+openai>=1.40
+pyyaml>=6.0
+pandas>=2.0
+openpyxl>=3.1
+requests>=2.31
+
+# Lab 4 — Data Science Pipelines (KFP v2)
+kfp>=2.9
+kfp-kubernetes>=1.3

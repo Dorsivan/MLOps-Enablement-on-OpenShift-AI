@@ -1,0 +1,21 @@
+# Additive fix: the operator-managed NetworkPolicy `payload-processing` only admits pods of
+# data-science-gateway on 9004, but maas-default-gateway also calls this ext_proc service.
+# Without this, every request via maas-default-gateway (incl. maas-api key creation) returns 500.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: workshop-allow-maas-gateway-payload-processing
+  namespace: openshift-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: payload-processing
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: maas-default-gateway
+      ports:
+        - port: 9004
+          protocol: TCP

@@ -1,0 +1,6 @@
+# Model cache for the plain-vLLM baseline in workshop-models (namespace from cluster-setup/cluster-a/namespaces).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: workshop-models
+resources:
+  - ../base

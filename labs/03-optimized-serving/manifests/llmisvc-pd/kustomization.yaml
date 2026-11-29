@@ -1,0 +1,8 @@
+# Round 2: prefill/decode disaggregation (1 prefill pod + 1 decode pod) on the same 2 GPUs.
+# The decode pod gets the llm-d routing sidecar (pd-sidecar --kv-connector=nixlv2) from
+# v3-5-0-kserve-config-llm-decode-template; KV cache moves prefill -> decode via NIXL/UCX.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - llmisvc.yaml
+  - ../maas/pd

@@ -1,0 +1,40 @@
+# Keep users/teams in sync with ../identity/groups.yaml
+userCount: 15
+teams:
+  team-1: [user1, user2, user3, user4]
+  team-2: [user5, user6, user7, user8]
+  team-3: [user9, user10, user11, user12]
+  team-4: [user13, user14, user15]
+facilitatorGroup: workshop-facilitators
+
+endpoints:
+  maasUrl: https://maas.apps.ocp.paladinaura.com            # maas-api (keys)
+  sharedModelBase: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+  modelName: qwen3-30b
+  mlflowTrackingUri: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+
+workbench:
+  enabled: true
+  name: workbench
+  image: image-registry.openshift-image-registry.svc:5000/redhat-ods-applications/jupyter-datascience-notebook:3.5
+  imageSelection: jupyter-datascience-notebook:3.5
+  storage: 20Gi
+  resources:
+    requests: {cpu: 500m, memory: 2Gi}     # only the 4 CPU workers (GPU nodes excluded) host all 15; limits stay 4 CPU / 8Gi
+    limits: {cpu: "4", memory: 8Gi}
+
+pipelines:
+  enabled: true
+  scope: team                            # one pipeline server per team namespace (team-1..4)
+  minioHost: minio-api.minio.svc.cluster.local:9000
+  credentialsSecret: dspa-minio          # created per namespace by scripts/create-secrets.sh
+
+quota:
+  user:
+    requests.cpu: "8"
+    requests.memory: 24Gi
+    requests.nvidia.com/gpu: "0"
+  team:
+    requests.cpu: "24"
+    requests.memory: 160Gi
+    requests.nvidia.com/gpu: "2"

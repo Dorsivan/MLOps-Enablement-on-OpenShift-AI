@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lmeval-data-prep
+  labels:
+    app.kubernetes.io/part-of: mlops-workshop
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  # Tasks and tokenizer to pre-stage. Keep in sync with
+  # labs/04-eval-observability/lmeval/solution/lmevaljob.yaml
+  TASKS: "ifeval"
+  TOKENIZER: "Qwen/Qwen3-30B-A3B-Instruct-2507"
+  prep.py: |
+    """Pre-download lm-eval task datasets, a tokenizer and NLTK data into HF_HOME.
+
+    Runs in the same LMES job image the TrustyAI operator uses, so the dataset
+    revisions match the lm-eval version that will read them offline.
+    Idempotent: exits early when the marker file for the same config exists.
+    """
+    import os, pathlib, sys, json
+
+    hf_home = pathlib.Path(os.environ.get("HF_HOME", "/opt/app-root/src/hf_home"))
+    tasks = [t.strip() for t in os.environ["TASKS"].split(",") if t.strip()]
+    tokenizer = os.environ["TOKENIZER"]
+    marker = hf_home / ".workshop-prep.json"
+    wanted = {"tasks": tasks, "tokenizer": tokenizer}
+    if marker.exists() and json.loads(marker.read_text()) == wanted:
+        print(f"already prepared: {wanted}")
+        sys.exit(0)
+
+    # 1) task datasets (lm-eval resolves and downloads them through `datasets`)
+    from lm_eval.tasks import TaskManager, get_task_dict
+    tm = TaskManager()
+    get_task_dict(tasks, tm)
+    print(f"datasets cached for {tasks}")
+
+    # 2) tokenizer used by local-chat-completions for context bookkeeping
+    from transformers import AutoTokenizer
+    AutoTokenizer.from_pretrained(tokenizer)
+    print(f"tokenizer cached: {tokenizer}")
+
+    # 3) NLTK data (ifeval splits sentences with punkt); LMEvalJob sets NLTK_DATA
+    try:
+        import nltk
+        nltk_dir = hf_home / "nltk_data"
+        for pkg in ("punkt", "punkt_tab"):
+            nltk.download(pkg, download_dir=str(nltk_dir), quiet=True)
+        print(f"nltk data cached in {nltk_dir}")
+    except ImportError:
+        print("nltk not installed in this image; skipping (ifeval may need it)")
+
+    marker.write_text(json.dumps(wanted))
+    print("done")

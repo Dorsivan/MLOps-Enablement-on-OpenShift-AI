@@ -1,0 +1,14 @@
+# PARTIAL manifest applied with Server-Side Apply: Argo CD only owns the fields listed
+# here; every other DSC field (MaaS, kserve, POC settings…) stays untouched.
+# Enables: dashboard (workbenches UI, MLflow UI, pipelines UI) for the workshop.
+apiVersion: datasciencecluster.opendatahub.io/v2
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Validate=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
+spec:
+  components:
+    dashboard:
+      managementState: Managed

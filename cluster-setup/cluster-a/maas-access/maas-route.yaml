@@ -1,0 +1,21 @@
+# Public access to maas-api ONLY (self-service sk-oai keys: POST /maas-api/v1/api-keys).
+# Models are NOT served here; they use per-namespace gateways (see workshop-gateway.yaml).
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: maas-api
+  namespace: openshift-ingress
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+spec:
+  host: maas.apps.ocp.paladinaura.com
+  path: /maas-api
+  to:
+    kind: Service
+    name: maas-default-gateway-data-science-gateway-class
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

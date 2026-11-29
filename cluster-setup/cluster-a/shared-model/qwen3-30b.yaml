@@ -1,0 +1,59 @@
+# Shared workshop model: arbiter backend (Labs 1/2/4), eval judge, agent-showcase model.
+# Same pattern as the POC lanes: served through the per-namespace workshop-gateway; the
+# maas-controller enforces auth + token limits on its HTTPRoute (MaaSModelRef may show Failed, as in the POC).
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen3-30b
+  namespace: workshop-models
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+spec:
+  baseRefs:
+    - name: v3-5-0-kserve-config-llm-template
+    - name: v3-5-0-kserve-config-llm-scheduler
+    - name: v3-5-0-kserve-config-llm-router-route
+  model:
+    name: qwen3-30b
+    uri: hf://Qwen/Qwen3-30B-A3B-Instruct-2507
+  replicas: 2                      # shared + flex node; scale to 1 during Lab 3 (flex runs plain vLLM)
+  router:
+    gateway:
+      refs:
+        - name: workshop-gateway
+    route: {}
+    scheduler: {}                  # default llm-d EPP (prefix-cache + load aware)
+  template:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: workshop.redhat.com/gpu-role
+                  operator: In
+                  values: ["shared", "flex"]
+    tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+    containers:
+      - name: main
+        args:
+          - --max-model-len
+          - "32768"
+          - --max-num-seqs
+          - "64"
+          - --enable-auto-tool-choice
+          - --tool-call-parser
+          - hermes
+          - --enable-prefix-caching
+          - --enable-force-include-usage
+          - --enable-prompt-tokens-details
+        resources:
+          limits:
+            nvidia.com/gpu: "1"
+            cpu: "8"
+            memory: 64Gi
+          requests:
+            cpu: "4"
+            memory: 48Gi

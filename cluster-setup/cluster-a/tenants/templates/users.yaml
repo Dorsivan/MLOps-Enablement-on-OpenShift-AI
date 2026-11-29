@@ -1,0 +1,203 @@
+{{- $root := . }}
+{{- range $i := until (int .Values.userCount) }}
+{{- $u := printf "user%d" (add $i 1) }}
+{{- $team := include "tenants.teamOf" (dict "root" $root "user" $u) }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $u }}
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    workshop.redhat.com/tenant: user
+    opendatahub.io/dashboard: "true"          # Data Science Project + MLflow workspace
+    openshift.io/user-monitoring: "true"
+  annotations:
+    openshift.io/display-name: "Workshop – {{ $u }}"
+    openshift.io/requester: {{ $u }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: owner
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: User, name: {{ $u }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: facilitators
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: {{ $root.Values.facilitatorGroup }}}
+---
+# MLflow (workspace = this namespace): the user via UI/SDK, the workbench SA, pipelines and arbiter
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-edit
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-edit}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: User, name: {{ $u }}}
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: {{ $root.Values.facilitatorGroup }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mlflow-integration
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-integration}
+subjects:
+  - {kind: ServiceAccount, name: {{ $root.Values.workbench.name }}, namespace: {{ $u }}}
+  - {kind: ServiceAccount, name: arbiter, namespace: {{ $u }}}
+{{- if $team }}
+  # team pipeline runs log to the submitting user's MLflow workspace
+  - {kind: ServiceAccount, name: pipeline-runner-dspa, namespace: {{ $team }}}
+{{- end }}
+  - {kind: ServiceAccount, name: default, namespace: {{ $u }}}
+---
+# Workbench terminal/notebooks act as this SA (oc apply -k, LMEvalJobs, routes, pipeline submission)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workbench-edit
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: edit}
+subjects:
+  - {kind: ServiceAccount, name: {{ $root.Values.workbench.name }}, namespace: {{ $u }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lmeval-access
+  namespace: {{ $u }}
+rules:
+  - apiGroups: ["trustyai.opendatahub.io"]
+    resources: ["lmevaljobs", "lmevaljobs/status"]
+    verbs: ["get", "list", "watch", "create", "delete", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lmeval-access
+  namespace: {{ $u }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: lmeval-access}
+subjects:
+  - {kind: ServiceAccount, name: {{ $root.Values.workbench.name }}, namespace: {{ $u }}}
+  - {apiGroup: rbac.authorization.k8s.io, kind: User, name: {{ $u }}}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: workshop
+  namespace: {{ $u }}
+spec:
+  hard:
+{{ toYaml $root.Values.quota.user | indent 4 }}
+---
+{{ include "tenants.envConfigMap" (dict "root" $root "ns" $u "team" $team) }}
+{{- if and $root.Values.pipelines.enabled (eq $root.Values.pipelines.scope "user") }}
+---
+{{ include "tenants.dspa" (dict "root" $root "ns" $u) }}
+{{- end }}
+{{- if $root.Values.workbench.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $root.Values.workbench.name }}-storage
+  namespace: {{ $u }}
+  labels:
+    opendatahub.io/dashboard: "true"
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ $root.Values.workbench.storage }}
+---
+apiVersion: kubeflow.org/v1
+kind: Notebook
+metadata:
+  name: {{ $root.Values.workbench.name }}
+  namespace: {{ $u }}
+  labels:
+    app: {{ $root.Values.workbench.name }}
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/odh-managed: "true"
+  annotations:
+    notebooks.opendatahub.io/inject-auth: "true"
+    notebooks.opendatahub.io/last-image-selection: {{ $root.Values.workbench.imageSelection }}
+    opendatahub.io/username: {{ $u }}
+    openshift.io/display-name: "Workshop workbench"
+    openshift.io/description: "Pre-provisioned workbench for the MLOps workshop labs"
+spec:
+  template:
+    spec:
+      serviceAccountName: {{ $root.Values.workbench.name }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                    operator: DoesNotExist
+      containers:
+        - name: {{ $root.Values.workbench.name }}
+          image: {{ $root.Values.workbench.image }}
+          imagePullPolicy: Always
+          workingDir: /opt/app-root/src
+          env:
+            - name: NOTEBOOK_ARGS
+              value: |-
+                --ServerApp.port=8888
+                --ServerApp.token=''
+                --ServerApp.password=''
+                --ServerApp.base_url=/notebook/{{ $u }}/{{ $root.Values.workbench.name }}
+                --ServerApp.quit_button=False
+            - name: JUPYTER_IMAGE
+              value: {{ $root.Values.workbench.imageSelection }}
+          envFrom:
+            - configMapRef:
+                name: workshop-env
+            - secretRef:
+                name: maas-api-key
+                optional: true
+          ports:
+            - name: notebook-port
+              containerPort: 8888
+              protocol: TCP
+          resources:
+{{ toYaml $root.Values.workbench.resources | indent 12 }}
+          volumeMounts:
+            - name: storage
+              mountPath: /opt/app-root/src
+          livenessProbe:
+            httpGet:
+              path: /notebook/{{ $u }}/{{ $root.Values.workbench.name }}/api
+              port: notebook-port
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /notebook/{{ $u }}/{{ $root.Values.workbench.name }}/api
+              port: notebook-port
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $root.Values.workbench.name }}-storage
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $root.Values.workbench.name }}
+  namespace: {{ $u }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,15 @@
+# Lets user-workload Prometheus scrape Limitador (RHCL) so the Grafana "MaaS usage" panels have data.
+# Additive only: does not change the RHCL install.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: workshop-limitador
+  namespace: kuadrant-system
+spec:
+  selector:
+    matchLabels:
+      app: limitador
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 30s

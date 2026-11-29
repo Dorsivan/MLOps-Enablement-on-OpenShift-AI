@@ -1,0 +1,61 @@
+# Lab 4, part C: TrustyAI LMEvalJob (exercise). Fill in the TODOs, then:
+#
+#   oc apply -n $NS -f lmeval/lmevaljob.yaml
+#   oc get lmevaljob arbiter-model-ifeval -w
+#
+# Hints
+# - The shared model is reached through MaaS:  ${OPENAI_API_BASE}/chat/completions
+#   (see docs/labs/conventions.md). The served model name is `qwen3-30b`.
+# - The cluster is offline for LMEval (permitOnline=deny): datasets live in the PVC `lmeval-data`.
+# - Your MaaS key is in the Secret `maas-api-key` (key `api-key`). lm-eval reads it from OPENAI_API_KEY.
+apiVersion: trustyai.opendatahub.io/v1alpha1
+kind: LMEvalJob
+metadata:
+  name: arbiter-model-ifeval
+  labels:
+    app.kubernetes.io/part-of: mlops-workshop
+    workshop.redhat.com/lab: "4"
+spec:
+  model: local-chat-completions
+  modelArgs:
+    - name: model
+      value: TODO                    # served model name
+    - name: base_url
+      value: TODO                    # full .../v1/chat/completions URL through MaaS
+    - name: num_concurrent
+      value: "4"
+    - name: tokenized_requests
+      value: "False"
+    - name: tokenizer
+      value: Qwen/Qwen3-30B-A3B-Instruct-2507
+    - name: verify_certificate
+      value: "False"
+  chatTemplate:
+    enabled: true
+  taskList:
+    taskNames:
+      - TODO                         # a generate-until task that is pre-staged on the PVC (ifeval)
+  limit: "100"
+  logSamples: true
+  allowOnline: false
+  allowCodeExecution: false
+  offline:
+    storage:
+      pvcName: TODO                  # the pre-staged PVC
+  pod:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: feature.node.kubernetes.io/pci-10de.present   # keep off GPU nodes
+                  operator: DoesNotExist
+    container:
+      env:
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: TODO             # Secret with your MaaS key
+              key: api-key
+        - name: NLTK_DATA
+          value: /opt/app-root/src/hf_home/nltk_data

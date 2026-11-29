@@ -1,0 +1,9 @@
+# team-2, aggregated config, station-1, A100 (the only GPU profile; H100 is not available).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: team-2
+resources:
+  - ../../../../manifests/llmisvc-aggregated
+components:
+  - ../../../stations/station-1
+  - ../../../a100

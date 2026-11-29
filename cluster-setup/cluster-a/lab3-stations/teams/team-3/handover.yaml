@@ -1,0 +1,33 @@
+# Station handover: team-4 shares station GPUs with team-3 and runs the other round.
+# - may delete Lab 3 LLMInferenceServices here (to free the GPUs before its round)
+# - may read team-3's MLflow runs (analysis + check.py compare both rounds)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lab3-station-handover
+rules:
+  - apiGroups: ["serving.kserve.io"]
+    resources: ["llminferenceservices"]
+    verbs: ["get", "list", "watch", "delete", "deletecollection"]
+  - apiGroups: ["maas.opendatahub.io"]
+    resources: ["maasmodelrefs"]
+    verbs: ["get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lab3-station-handover
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: lab3-station-handover}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-team-4}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lab3-partner-mlflow-view
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-view}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-team-4}
