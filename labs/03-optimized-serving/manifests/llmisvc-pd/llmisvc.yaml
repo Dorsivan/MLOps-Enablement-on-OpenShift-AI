@@ -19,8 +19,7 @@ spec:
   router:
     gateway:
       refs:
-        - name: maas-default-gateway
-          namespace: openshift-ingress
+        - name: team-gateway
     route: {}
     scheduler: {}            # with spec.prefill set, the EPP runs its prefill/decode profile
   # ---------------- decode pool (main) ----------------

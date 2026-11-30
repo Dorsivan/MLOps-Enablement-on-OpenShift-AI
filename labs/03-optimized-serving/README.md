@@ -14,7 +14,7 @@ Deploy a 31B model (`RedHatAI/gemma-4-31B-it-FP8-dynamic`) the "platform way": `
 
 ## Expected result
 - `oc get llminferenceservice -n team-N` shows your config `READY=True`. `oc get maasmodelref -n team-N` shows `Ready`.
-- `curl ${MAAS_URL}/team-N/gemma-agg/v1/chat/completions` with the team key answers. Without the key you get **401**.
+- `curl https://maas-gateway-team-N.apps.ocp.paladinaura.com/team-N/gemma-agg/v1/chat/completions` with the team key answers. Without the key you get **401**.
 - MLflow → workspace `team-N` → experiment `serving-benchmarks` has runs **`aggregated`** and **`pd-split`**. Each has, per concurrency step (1, 4, 8, 16):
   - **server-side** `decode_time_s_p50/p95`, `prefill_time_s_p50/p95`, `queue_time_s_*` and `server_tpot_ms_*`, plus per role (`role.prefill.*`, `role.decode.*`, `role.both.*`), from Thanos
   - **client-side** `tpot_ms_*`, `itl_ms_*`, `ttft_ms_*` and `output_tokens_per_s` from guidellm
@@ -37,7 +37,8 @@ Each team namespace has `ResourceQuota requests.nvidia.com/gpu=2` and a `benchma
 ### 0. Team setup (5 min, one person per team)
 Create the team MaaS key. Your OpenShift token proves you are in `workshop-team-N`, and the key is bound to subscription `workshop-team-N`:
 ```bash
-export MAAS_URL=https://maas.apps.ocp.paladinaura.com TEAM=team-1
+export MAAS_URL=https://maas.apps.ocp.paladinaura.com TEAM=team-1   # MAAS_URL = key API only
+export MODEL_HOST=https://maas-gateway-$TEAM.apps.ocp.paladinaura.com    # team model gateway
 KEY=$(curl -sk -X POST "$MAAS_URL/maas-api/v1/api-keys" -H "Authorization: Bearer $(oc whoami -t)" \
   -H 'Content-Type: application/json' -d "{\"name\":\"$TEAM-lab3\",\"subscription\":\"workshop-$TEAM\",\"expiresIn\":\"7d\"}" | jq -r .key)
 oc -n $TEAM create secret generic maas-api-key --from-literal=api-key="$KEY"
@@ -51,7 +52,7 @@ Compare `manifests/plain-vllm/deployment.yaml` with `manifests/llmisvc-aggregate
 | What you write | Deployment, Service, probes, volumes, Route, auth: all by hand | One CR. Platform templates (`v3-5-0-kserve-config-llm-*`) fill in probes, TLS, security context, the vLLM command |
 | Routing across replicas | kube-proxy round robin, blind to load | **llm-d EPP**: scores pods by prefix-cache hits, KV-cache usage and queue depth |
 | Prefill/decode disaggregation | Not possible | `spec.prefill` + NIXL KV transfer + routing sidecar |
-| Exposure | In-cluster Service (or a Route with no auth) | Gateway API route on `maas-default-gateway`, published by `MaaSModelRef` |
+| Exposure | In-cluster Service (or a Route with no auth) | Gateway API route on the team's own `team-gateway` (POC pattern), protected via `MaaSModelRef` |
 | AuthN/Z | None | MaaS API keys (`sk-oai-…`), `MaaSAuthPolicy` (who), Authorino |
 | Budgets | None | `MaaSSubscription` token rate limits (per minute), usage metering |
 | Model artifact | Whatever you mount | `spec.model.uri` (`hf://`, `pvc://`, `oci://`), storage initializer |
@@ -70,7 +71,7 @@ oc apply -k overlays/teams/$TEAM/aggregated
 ```
 Smoke test through MaaS:
 ```bash
-curl -sk $MAAS_URL/$TEAM/gemma-agg/v1/chat/completions -H "Authorization: Bearer $KEY" \
+curl -sk $MODEL_HOST/$TEAM/gemma-agg/v1/chat/completions -H "Authorization: Bearer $KEY" \
   -H 'Content-Type: application/json' -d '{"model":"gemma-4-31b","messages":[{"role":"user","content":"hi"}]}'
 ```
 Benchmark. guidellm runs a **decode-heavy** concurrency sweep `[1,4,8,16]`, with about 1500 prompt tokens and about 1500 output tokens per request, capped at 48 requests or 4 minutes per level (about 15 min in total).
@@ -83,7 +84,7 @@ Or do the benchmark by hand. `benchmark/job.yaml` is a template:
 ```bash
 oc -n $TEAM create configmap lab3-benchmark-scripts --from-file=benchmark/log_to_mlflow.py
 sed -e "s|\${TEAM}|$TEAM|g; s|\${CONFIG}|aggregated|g; s|\${STATION}|station-1|g" \
-    -e "s|\${LLMISVC}|gemma-agg|g; s|\${TARGET}|$MAAS_URL/$TEAM/gemma-agg|g; s|\${STREAMS}|[1,4,8,16]|g" benchmark/job.yaml | oc create -f -
+    -e "s|\${LLMISVC}|gemma-agg|g; s|\${TARGET}|$MODEL_HOST/$TEAM/gemma-agg|g; s|\${STREAMS}|[1,4,8,16]|g" benchmark/job.yaml | oc create -f -
 ```
 While it runs, open **Grafana** (llm-d P/D dashboard) and watch prefill vs. decode time per role, KV-cache usage, queue depth, and how the EPP spreads requests across the 2 pods.
 
@@ -138,3 +139,6 @@ python check.py --team $TEAM
 | `benchmark/k6/` | arbiter-on-team-model + k6 load Job (optional) |
 | `solution/` | `run_round.sh`, `analysis_solution.ipynb` |
 | `check.py` | completion check |
+
+## Worked example (facilitator demo)
+Before starting, the facilitator walks through [`example/`](example/README.md): an offline analysis of sample aggregated vs prefill/decode results plus an annotated walkthrough of both manifests. The complete reference answer is in [`solution/`](solution/README.md).

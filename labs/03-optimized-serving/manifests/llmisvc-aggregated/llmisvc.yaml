@@ -18,9 +18,8 @@ spec:
   router:
     gateway:
       refs:
-        # REQUIRED for MaaS: MaaSModelRef only reconciles routes on maas-default-gateway.
-        - name: maas-default-gateway
-          namespace: openshift-ingress
+        # Per-team gateway (POC pattern); maas-controller enforces auth + token limits on the model route.
+        - name: team-gateway
     route: {}
     scheduler: {}            # default llm-d EPP: prefix-cache + KV/queue-load aware scoring
   template:

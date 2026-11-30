@@ -50,7 +50,7 @@ if [[ "$RUN_NAME" == "plain-vllm" ]]; then
   TARGET="http://gemma-plain-vllm.workshop-models.svc:8000"
   oc -n workshop-models rollout status deploy/gemma-plain-vllm --timeout=20m
 else
-  TARGET="${MAAS_URL}/${TEAM}/${NAME}"
+  TARGET="https://maas-gateway-${TEAM}.apps.ocp.paladinaura.com/${TEAM}/${NAME}"   # team gateway (POC pattern)
   oc -n "$TEAM" get secret maas-api-key >/dev/null 2>&1 || {
     echo "Secret maas-api-key missing in ${TEAM}. Create it first (README step 0)." >&2; exit 1; }
 

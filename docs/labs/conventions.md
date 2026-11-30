@@ -32,17 +32,18 @@ Every lab, manifest and script uses these names. If you change one, change it he
 | Model | Where | Served name | OpenAI base URL (through MaaS) |
 |---|---|---|---|
 | `Qwen/Qwen3-30B-A3B-Instruct-2507` | `workshop-models/qwen3-30b` (`LLMInferenceService`) | `qwen3-30b` | `https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1` |
-| `RedHatAI/gemma-4-31B-it-FP8-dynamic` (Lab 3) | `team-N/gemma-agg` or `team-N/gemma-pd` | `gemma-4-31b` | `https://maas-gateway-team-N.apps.ocp.paladinaura.com/team-N/gemma-agg/v1` (team gateway: TODO at the lab3-stations step) (or `gemma-pd`) |
+| `RedHatAI/gemma-4-31B-it-FP8-dynamic` (Lab 3) | `team-N/gemma-agg` or `team-N/gemma-pd` | `gemma-4-31b` | `https://maas-gateway-team-N.apps.ocp.paladinaura.com/team-N/gemma-agg/v1` (per-team `team-gateway` + Route `maas-gateway` in `team-N`) (or `gemma-pd`) |
 | Same Gemma, plain vLLM `Deployment` | `workshop-models/gemma-plain-vllm` | `gemma-4-31b` | in-cluster `http://gemma-plain-vllm.workshop-models.svc:8000/v1` (no MaaS) |
 
-## GPU node placement (lab day, all 6 A100s)
+## GPU node placement (applied 2026-11-30)
 | Node | Use |
 |---|---|
-| `ocp-gpu-worker-0` | shared `qwen3-30b` replica 1 |
-| `ocp-gpu-worker-1` | flex: `qwen3-30b` replica 2 (Labs 1, 2, 4) / `gemma-plain-vllm` (Lab 3) |
-| `ocp-gpu-worker-2`, `-3` | **station-1** (`team-1` then `team-2`) |
-| `ocp-gpu-worker-4`, `-5` | **station-2** (`team-3` then `team-4`) |
+| `ocp-gpu-worker-2` | **shared**: `qwen3-30b` (1 replica now; scale to 2 on lab day for Labs 1/2/4 if flex is free) |
+| `ocp-gpu-worker-3` | **flex**: `gemma-plain-vllm` baseline (Lab 3; 0 replicas until lab day) / optional 2nd `qwen3-30b` replica |
+| `ocp-gpu-worker-4`, `-5` | **station-1** (`team-1` then `team-2`) |
+| `ocp-gpu-worker-0`, `-1` | unlabeled: still run `maas-fairness-poc`. On lab day, once it is stopped, label them **station-2** (`team-3` then `team-4`) |
 
+All GPU nodes are tainted `nvidia.com/gpu=present:NoSchedule`; every workshop GPU manifest carries the matching toleration.
 Placement uses node label `workshop.redhat.com/gpu-role=shared|flex|station-1|station-2`, applied by `cluster-setup/cluster-a/scripts/label-gpu-nodes.sh`. All GPUs are A100-80GB (one per node, no RDMA); there is no H100 profile. Lab 3 measures prefill and decode time (server side, from Thanos) and treats the P/D TTFT penalty as an accepted trade-off.
 
 ## Environment variables (workbenches, arbiter, Jobs)

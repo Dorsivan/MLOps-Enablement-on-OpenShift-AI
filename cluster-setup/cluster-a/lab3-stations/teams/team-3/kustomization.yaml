@@ -7,3 +7,4 @@ resources:
   - ../../base
   - handover.yaml
   - benchmark-metrics-view.yaml
+  - team-gateway.yaml

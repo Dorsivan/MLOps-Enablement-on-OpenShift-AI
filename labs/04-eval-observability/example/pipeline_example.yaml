@@ -1,0 +1,220 @@
+# PIPELINE DEFINITION
+# Name: arbiter-eval-example
+# Description: Lab 4 example: evaluate -> gate
+# Inputs:
+#    min_valid_yaml: float [Default: 0.9]
+#    mlflow_workspace: str
+#    no_regression_metric: str [Default: 'unused']
+#    prompt_alias: str [Default: 'staging']
+components:
+  comp-quick-evaluate:
+    executorLabel: exec-quick-evaluate
+    inputDefinitions:
+      parameters:
+        mlflow_workspace:
+          parameterType: STRING
+        prompt_alias:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-threshold-gate:
+    executorLabel: exec-threshold-gate
+    inputDefinitions:
+      parameters:
+        metrics_json:
+          parameterType: STRING
+        min_valid_yaml:
+          parameterType: NUMBER_DOUBLE
+        mlflow_workspace:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: BOOLEAN
+deploymentSpec:
+  executors:
+    exec-quick-evaluate:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - quick_evaluate
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef quick_evaluate(mlflow_workspace: str, prompt_alias: str) -> str:\n\
+          \    \"\"\"Evaluate arbiter on 3 records with 2 code scorers; return the\
+          \ metrics as JSON.\"\"\"\n    import json\n    import os\n    os.environ[\"\
+          MLFLOW_WORKSPACE\"] = mlflow_workspace\n    os.environ[\"ARBITER_PROMPT_ALIAS\"\
+          ] = prompt_alias\n    from common import arbiter_eval, workshop_env\n  \
+          \  from llm_evaluation import evaluate\n\n    workshop_env.load_env(experiment=\"\
+          arbiter-eval\", quiet=True)\n    workshop_env.setup_mlflow()\n    result\
+          \ = evaluate(\n        data=arbiter_eval.RECORDS[:3],\n        predict_fn=arbiter_eval.predict_inprocess,\n\
+          \        scorers=arbiter_eval.CODE_SCORERS[:2],          # is_valid_yaml,\
+          \ has_deployment\n        run_name=f\"example-kfp-{prompt_alias}\",\n  \
+          \      tags={\"lab\": \"4\", \"kind\": \"example\", \"source\": \"kfp\"\
+          },\n        log_excel_to_mlflow=True,\n    )\n    metrics = {k: float(v)\
+          \ for k, v in result.metrics.items() if isinstance(v, (int, float))}\n \
+          \   print(json.dumps(metrics, indent=2))\n    return json.dumps(metrics)\n\
+          \n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+    exec-threshold-gate:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - threshold_gate
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.2'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef threshold_gate(mlflow_workspace: str, metrics_json: str, min_valid_yaml:\
+          \ float) -> bool:\n    \"\"\"Pass if is_valid_yaml/mean >= min_valid_yaml;\
+          \ log the decision to MLflow.\"\"\"\n    import json\n    import os\n  \
+          \  os.environ[\"MLFLOW_WORKSPACE\"] = mlflow_workspace\n    import mlflow\n\
+          \    from common import workshop_env\n\n    workshop_env.load_env(experiment=\"\
+          arbiter-eval\", quiet=True)\n    workshop_env.setup_mlflow()\n    score\
+          \ = json.loads(metrics_json).get(\"is_valid_yaml/mean\", 0.0)\n    passed\
+          \ = score >= min_valid_yaml\n    with mlflow.start_run(run_name=\"example-kfp-gate\"\
+          , tags={\"lab\": \"4\", \"kind\": \"example\"}):\n        mlflow.log_metric(\"\
+          is_valid_yaml_mean\", score)\n        mlflow.log_param(\"min_valid_yaml\"\
+          , min_valid_yaml)\n        mlflow.log_metric(\"gate_passed\", int(passed))\n\
+          \    print(f\"is_valid_yaml/mean={score:.2f} threshold={min_valid_yaml}\
+          \ -> {'PASS' if passed else 'FAIL'}\")\n    return passed\n\n"
+        env:
+        - name: MLFLOW_TRACKING_URI
+          value: https://rh-ai.apps.ocp.paladinaura.com/mlflow
+        - name: MLFLOW_TRACKING_AUTH
+          value: kubernetes-namespaced
+        - name: OPENAI_API_BASE
+          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+        - name: MODEL_NAME
+          value: qwen3-30b
+        - name: ARBITER_PROMPT_SOURCE
+          value: registry
+        image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+pipelineInfo:
+  description: 'Lab 4 example: evaluate -> gate'
+  name: arbiter-eval-example
+root:
+  dag:
+    tasks:
+      quick-evaluate:
+        cachingOptions: {}
+        componentRef:
+          name: comp-quick-evaluate
+        inputs:
+          parameters:
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+            prompt_alias:
+              componentInputParameter: prompt_alias
+        taskInfo:
+          name: quick-evaluate
+      threshold-gate:
+        cachingOptions: {}
+        componentRef:
+          name: comp-threshold-gate
+        dependentTasks:
+        - quick-evaluate
+        inputs:
+          parameters:
+            metrics_json:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: quick-evaluate
+            min_valid_yaml:
+              componentInputParameter: min_valid_yaml
+            mlflow_workspace:
+              componentInputParameter: mlflow_workspace
+        taskInfo:
+          name: threshold-gate
+  inputDefinitions:
+    parameters:
+      min_valid_yaml:
+        defaultValue: 0.9
+        isOptional: true
+        parameterType: NUMBER_DOUBLE
+      mlflow_workspace:
+        parameterType: STRING
+      no_regression_metric:
+        defaultValue: unused
+        isOptional: true
+        parameterType: STRING
+      prompt_alias:
+        defaultValue: staging
+        isOptional: true
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.2
+---
+platforms:
+  kubernetes:
+    deploymentSpec:
+      executors:
+        exec-quick-evaluate:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key
+        exec-threshold-gate:
+          secretAsEnv:
+          - keyToEnv:
+            - envVar: OPENAI_API_KEY
+              secretKey: api-key
+            optional: false
+            secretName: maas-api-key
+            secretNameParameter:
+              runtimeValue:
+                constant: maas-api-key

@@ -1,0 +1,202 @@
+{
+ "_comment": "SYNTHETIC sample data for the Lab 3 worked example. Shapes match what we expect on 1x A100-80GB nodes without RDMA (gemma-4-31b FP8 weight-only, ~1500 prompt / ~1500 output tokens). NOT a real measurement.",
+ "synthetic": true,
+ "model": "gemma-4-31b",
+ "prompt_tokens": 1500,
+ "output_tokens": 1500,
+ "runs": {
+  "aggregated": {
+   "workspace": "team-1",
+   "params": {
+    "config": "aggregated",
+    "station": "station-1",
+    "replicas": "2"
+   },
+   "history": {
+    "decode_time_s_p50": {
+     "1": 42.0,
+     "4": 46.5,
+     "8": 54.8,
+     "16": 72.0
+    },
+    "decode_time_s_p95": {
+     "1": 46.5,
+     "4": 58.5,
+     "8": 76.5,
+     "16": 115.5
+    },
+    "server_tpot_ms_p50": {
+     "1": 28.0,
+     "4": 31.0,
+     "8": 36.5,
+     "16": 48.0
+    },
+    "server_tpot_ms_p95": {
+     "1": 31,
+     "4": 39,
+     "8": 51,
+     "16": 77
+    },
+    "tpot_ms_p50": {
+     "1": 28.8,
+     "4": 31.8,
+     "8": 37.3,
+     "16": 48.8
+    },
+    "tpot_ms_p95": {
+     "1": 32.5,
+     "4": 40.5,
+     "8": 52.5,
+     "16": 78.5
+    },
+    "itl_ms_p50": {
+     "1": 28.6,
+     "4": 31.6,
+     "8": 37.1,
+     "16": 48.6
+    },
+    "prefill_time_s_p50": {
+     "1": 0.34,
+     "4": 0.41,
+     "8": 0.62,
+     "16": 1.08
+    },
+    "prefill_time_s_p95": {
+     "1": 0.38,
+     "4": 0.55,
+     "8": 0.95,
+     "16": 1.9
+    },
+    "queue_time_s_p50": {
+     "1": 0.0,
+     "4": 0.02,
+     "8": 0.11,
+     "16": 0.45
+    },
+    "ttft_ms_p50": {
+     "1": 390,
+     "4": 520,
+     "8": 880,
+     "16": 1650
+    },
+    "ttft_ms_p95": {
+     "1": 430,
+     "4": 700,
+     "8": 1300,
+     "16": 2700
+    },
+    "output_tokens_per_s": {
+     "1": 34,
+     "4": 126,
+     "8": 222,
+     "16": 340
+    }
+   },
+   "peak_role": {
+    "both": {
+     "prefill_time_s_p50": 1.08,
+     "decode_time_s_p50": 72.0,
+     "queue_time_s_p50": 0.45
+    }
+   }
+  },
+  "pd-split": {
+   "workspace": "team-2",
+   "params": {
+    "config": "pd-split",
+    "station": "station-1",
+    "replicas": "1+1"
+   },
+   "history": {
+    "decode_time_s_p50": {
+     "1": 40.5,
+     "4": 42.0,
+     "8": 46.5,
+     "16": 56.2
+    },
+    "decode_time_s_p95": {
+     "1": 42.8,
+     "4": 45.0,
+     "8": 51.0,
+     "16": 63.0
+    },
+    "server_tpot_ms_p50": {
+     "1": 27.0,
+     "4": 28.0,
+     "8": 31.0,
+     "16": 37.5
+    },
+    "server_tpot_ms_p95": {
+     "1": 28.5,
+     "4": 30,
+     "8": 34,
+     "16": 42
+    },
+    "tpot_ms_p50": {
+     "1": 27.8,
+     "4": 28.8,
+     "8": 31.8,
+     "16": 38.3
+    },
+    "tpot_ms_p95": {
+     "1": 30.0,
+     "4": 31.5,
+     "8": 35.5,
+     "16": 43.5
+    },
+    "itl_ms_p50": {
+     "1": 27.6,
+     "4": 28.6,
+     "8": 31.6,
+     "16": 38.1
+    },
+    "prefill_time_s_p50": {
+     "1": 0.33,
+     "4": 0.37,
+     "8": 0.49,
+     "16": 0.82
+    },
+    "prefill_time_s_p95": {
+     "1": 0.36,
+     "4": 0.45,
+     "8": 0.7,
+     "16": 1.3
+    },
+    "queue_time_s_p50": {
+     "1": 0.0,
+     "4": 0.03,
+     "8": 0.14,
+     "16": 0.52
+    },
+    "ttft_ms_p50": {
+     "1": 910,
+     "4": 1080,
+     "8": 1480,
+     "16": 2550
+    },
+    "ttft_ms_p95": {
+     "1": 1000,
+     "4": 1350,
+     "8": 2100,
+     "16": 3900
+    },
+    "output_tokens_per_s": {
+     "1": 36,
+     "4": 140,
+     "8": 247,
+     "16": 328
+    }
+   },
+   "peak_role": {
+    "prefill": {
+     "prefill_time_s_p50": 0.82,
+     "queue_time_s_p50": 0.52
+    },
+    "decode": {
+     "decode_time_s_p50": 56.3,
+     "queue_time_s_p50": 0.0
+    }
+   }
+  }
+ }
+}

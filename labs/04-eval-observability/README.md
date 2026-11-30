@@ -142,3 +142,6 @@ solution/run_pipeline.py                 compile + submit to the team DSPA (`dsp
 lmeval/solution/lmevaljob.yaml
 lmeval/solution/lmeval_to_mlflow.py
 ```
+
+## Worked example (facilitator demo)
+Before starting, the facilitator walks through [`example/`](example/README.md), a short, fully worked demo of the same technique on a different case. A complete reference answer for this lab is in [`solution/`](solution/README.md).

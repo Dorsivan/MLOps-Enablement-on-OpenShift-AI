@@ -2,7 +2,7 @@
 #   ${TEAM}     team-1..team-4 (namespace of the model AND of this Job)
 #   ${CONFIG}   aggregated | pd-split | plain-vllm      ${LLMISVC}  gemma-agg | gemma-pd | "" (plain)
 #   ${STATION}  station-1 | station-2
-#   ${TARGET}   OpenAI base URL WITHOUT /v1, e.g. https://maas.apps.ocp.paladinaura.com/team-1/gemma-agg
+#   ${TARGET}   OpenAI base URL WITHOUT /v1, e.g. https://maas-gateway-team-1.apps.ocp.paladinaura.com/team-1/gemma-agg
 #   ${STREAMS}  JSON list of concurrency levels, e.g. [1,4,8,16]
 #
 # Workload is DECODE-heavy on purpose (~1500 prompt tokens, ~1500 output tokens): Lab 3 measures

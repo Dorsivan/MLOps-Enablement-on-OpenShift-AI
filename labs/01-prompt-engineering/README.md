@@ -38,3 +38,6 @@ Passes when experiment `arbiter` has pipeline traces and at least 2 `lab=1` runs
 
 ## Reference solution
 `solution/lab1_solution.ipynb` has the filled-in prompts (strict-JSON analyze, hardened review).
+
+## Worked example (facilitator demo)
+Before starting, the facilitator walks through [`example/`](example/README.md), a short, fully worked demo of the same technique on a different case. A complete reference answer for this lab is in [`solution/`](solution/README.md).

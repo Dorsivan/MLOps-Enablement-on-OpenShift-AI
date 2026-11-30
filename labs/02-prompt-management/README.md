@@ -48,3 +48,6 @@ python labs/02-prompt-management/check.py
 - `solution/promote.py`: moves any alias (`--prompt --alias --version [--show-arbiter]`).
 - `solution/sample_best_prompts.json`: a Lab 1 winner, in case you skipped Lab 1.
 - `solution/arbiter-deploy/`: the overlay plus an `arbiter-staging` Deployment that serves `@staging` next to production.
+
+## Worked example (facilitator demo)
+Before starting, the facilitator walks through [`example/`](example/README.md), a short, fully worked demo of the same technique on a different case. A complete reference answer for this lab is in [`solution/`](solution/README.md).

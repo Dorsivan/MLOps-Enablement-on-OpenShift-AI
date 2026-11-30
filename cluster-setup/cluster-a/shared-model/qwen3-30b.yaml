@@ -16,7 +16,7 @@ spec:
   model:
     name: qwen3-30b
     uri: hf://Qwen/Qwen3-30B-A3B-Instruct-2507
-  replicas: 2                      # shared + flex node; scale to 1 during Lab 3 (flex runs plain vLLM)
+  replicas: 1                      # shared node. Lab day: scale to 2 (adds flex) for Labs 1/2/4 if flex is free
   router:
     gateway:
       refs:
@@ -31,7 +31,7 @@ spec:
             - matchExpressions:
                 - key: workshop.redhat.com/gpu-role
                   operator: In
-                  values: ["shared", "flex"]
+                  values: ["shared"]          # lab day with 2 replicas: ["shared", "flex"]
     tolerations:
       - key: nvidia.com/gpu
         operator: Exists

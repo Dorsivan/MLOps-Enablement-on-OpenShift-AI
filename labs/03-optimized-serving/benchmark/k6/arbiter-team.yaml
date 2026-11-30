@@ -1,7 +1,7 @@
 # Optional end-to-end check: run arbiter (3 LLM calls per request) against the TEAM's Gemma
 # deployment, then load it with k6. Template vars (rendered by run_round.sh --k6, or sed):
 #   ${TEAM}    team-N
-#   ${TARGET}  e.g. https://maas.apps.ocp.paladinaura.com/team-1/gemma-agg   (no /v1)
+#   ${TARGET}  e.g. https://maas-gateway-team-1.apps.ocp.paladinaura.com/team-1/gemma-agg   (no /v1)
 # Traces land in the team's MLflow workspace, experiment "arbiter-lab3", so you can see the
 # per-step latency of analyze/generate/review on each serving config.
 apiVersion: apps/v1
