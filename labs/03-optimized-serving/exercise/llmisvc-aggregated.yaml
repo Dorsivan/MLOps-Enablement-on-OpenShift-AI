@@ -1,5 +1,7 @@
 # Lab 3 / round 1 exercise. Fill the TODOs, then:
-#   oc apply -n team-N -f exercise/llmisvc-aggregated.yaml -f manifests/maas/aggregated/maasmodelref.yaml
+#   oc apply -n team-N -f exercise/llmisvc-aggregated.yaml
+#   (optional, to publish it through MaaS: oc apply -n team-N -f manifests/maas/aggregated/maasmodelref.yaml)
+# Stuck? The filled-in version for your team: oc apply -k overlays/teams/team-N/aggregated
 # Reference: manifests/llmisvc-aggregated/llmisvc.yaml
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
@@ -21,10 +23,9 @@ spec:
   router:
     gateway:
       refs:
-        # TODO: MaaS only publishes models attached to ONE specific gateway. Which one?
-        #       (hint: oc get gateway -A ; MaaS docs / conventions.md)
+        # TODO: attach the model to YOUR team's gateway (same namespace as the model).
+        #       hint: oc get gateway -n team-N   (one name only, no namespace field needed)
         - name: TODO
-          namespace: TODO
     route: {}
     scheduler: {}            # default llm-d EPP: prefix-cache + KV/queue-load aware scoring
   template:
