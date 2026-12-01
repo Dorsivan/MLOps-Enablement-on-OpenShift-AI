@@ -46,6 +46,7 @@ configMapGenerator:
       - ARBITER_PROMPT_ALIAS=production
       - ARBITER_PROMPT_CACHE_TTL=30
       - ARBITER_TEMPERATURE=0.2
+      - ARBITER_MAX_TOKENS=8192   # 4096 truncates the review JSON for multi-component apps
 
 generatorOptions:
   # Stable name so `oc set env`/the notebook can reference arbiter-config directly

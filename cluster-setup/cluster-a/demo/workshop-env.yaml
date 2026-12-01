@@ -18,3 +18,4 @@ data:
   WORKSHOP_NAMESPACE: "workshop-demo"
   PIPELINE_NAMESPACE: "team-1"
   TEAM: "team-1"
+  ARBITER_MAX_TOKENS: "8192"   # 4096 truncates the review JSON for multi-component apps

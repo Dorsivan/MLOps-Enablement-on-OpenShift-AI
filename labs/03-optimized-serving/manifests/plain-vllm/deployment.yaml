@@ -59,7 +59,7 @@ spec:
           startupProbe:
             httpGet: {path: /health, port: 8000}
             periodSeconds: 10
-            failureThreshold: 90          # up to 15 min for weight load + CUDA graphs
+            failureThreshold: 180         # up to 30 min: 31 GiB of weights from NFS can take >15 min
           resources:
             limits:
               nvidia.com/gpu: "1"
