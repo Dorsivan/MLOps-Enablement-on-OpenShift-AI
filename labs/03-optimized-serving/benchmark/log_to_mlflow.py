@@ -9,7 +9,7 @@ Why both sources?
       vllm:request_prefill_time_seconds   time a request spent in prefill
       vllm:request_decode_time_seconds    time a request spent in decode
       vllm:request_queue_time_seconds     time waiting in the scheduler queue
-      vllm:time_per_output_token_seconds  (renamed vllm:inter_token_latency_seconds in newer vLLM)
+      vllm:request_time_per_output_token_seconds (vLLM 0.24 on this cluster; older: time_per_output_token_seconds, else inter_token_latency_seconds)
       vllm:e2e_request_latency_seconds
   Lab 3 on A100s is about PREFILL time and above all DECODE time. TTFT on the P/D split is
   expected to be worse (the KV cache crosses nodes over TCP, there is no RDMA), and we accept that.
@@ -68,7 +68,7 @@ SERVER_METRICS = {
     "prefill_time_s": (["vllm:request_prefill_time_seconds"], 1.0),
     "decode_time_s": (["vllm:request_decode_time_seconds"], 1.0),
     "queue_time_s": (["vllm:request_queue_time_seconds"], 1.0),
-    "server_tpot_ms": (["vllm:time_per_output_token_seconds", "vllm:inter_token_latency_seconds"], 1000.0),
+    "server_tpot_ms": (["vllm:request_time_per_output_token_seconds", "vllm:time_per_output_token_seconds", "vllm:inter_token_latency_seconds"], 1000.0),
     "server_e2e_s": (["vllm:e2e_request_latency_seconds"], 1.0),
 }
 # which pod role "owns" a headline metric: P/D -> the dedicated role, aggregated -> "both"
