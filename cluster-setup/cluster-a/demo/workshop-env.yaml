@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: workshop-env, namespace: workshop-demo}
+data:
+  MAAS_URL: "https://maas.apps.ocp.paladinaura.com"
+  OPENAI_API_BASE: "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1"
+  MODEL_NAME: "qwen3-30b"
+  LLM_BACKEND: "openai"
+  JUDGE_MODEL_URL: "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1"
+  JUDGE_MODEL_NAME: "qwen3-30b"
+  MLFLOW_TRACKING_URI: "https://rh-ai.apps.ocp.paladinaura.com/mlflow"
+  MLFLOW_WORKSPACE: "workshop-demo"
+  MLFLOW_TRACKING_AUTH: "kubernetes-namespaced"
+  ARBITER_PROMPT_SOURCE: "registry"
+  ARBITER_PROMPT_ALIAS: "production"
+  ARBITER_PROMPT_CACHE_TTL: "30"
+  ARBITER_URL: "http://arbiter.workshop-demo.svc:8000"
+  WORKSHOP_NAMESPACE: "workshop-demo"
+  PIPELINE_NAMESPACE: "team-1"
+  TEAM: "team-1"

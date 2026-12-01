@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: workshop-demo
+  labels:
+    workshop.redhat.com/part-of: mlops-workshop
+    opendatahub.io/dashboard: "true"
+    openshift.io/user-monitoring: "true"
+  annotations:
+    openshift.io/display-name: "Workshop – DEMO (all labs, reference results)"

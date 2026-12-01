@@ -1,0 +1,44 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: facilitators, namespace: workshop-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-facilitators}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mlflow-edit, namespace: workshop-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-edit}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-facilitators}
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: workshop-participants}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: demo-runner, namespace: workshop-demo}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: demo-runner-edit, namespace: workshop-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: edit}
+subjects:
+  - {kind: ServiceAccount, name: demo-runner, namespace: workshop-demo}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: mlflow-integration, namespace: workshop-demo}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-edit}
+subjects:
+  - {kind: ServiceAccount, name: demo-runner, namespace: workshop-demo}
+  - {kind: ServiceAccount, name: arbiter, namespace: workshop-demo}
+  - {kind: ServiceAccount, name: pipeline-runner-dspa, namespace: team-1}
+  - {kind: ServiceAccount, name: benchmark, namespace: team-1}
+  - {kind: ServiceAccount, name: default, namespace: workshop-demo}
+---
+# demo-runner drives Lab 3 (team-1 station) and submits Lab 4 pipelines to team-1's DSPA
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: workshop-demo-runner, namespace: team-1}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: admin}
+subjects:
+  - {kind: ServiceAccount, name: demo-runner, namespace: workshop-demo}

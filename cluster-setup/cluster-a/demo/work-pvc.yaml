@@ -1,0 +1,7 @@
+# Holds the repo checkout + executed notebooks of the demo runs (copied back into labs/*/executed/)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: demo-work, namespace: workshop-demo}
+spec:
+  accessModes: ["ReadWriteMany"]
+  resources: {requests: {storage: 5Gi}}

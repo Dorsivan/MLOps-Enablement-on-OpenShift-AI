@@ -77,8 +77,7 @@ def load_env(experiment: str | None = None, quiet: bool = False) -> dict[str, st
 
     _setdefault("MLFLOW_TRACKING_URI", DEFAULT_MLFLOW_URI)
     _setdefault("MLFLOW_WORKSPACE", ns)
-    if SA_TOKEN_PATH.exists():
-        _setdefault("MLFLOW_TRACKING_AUTH", "kubernetes-namespaced")
+    apply_mlflow_auth()
     if experiment:
         os.environ["MLFLOW_EXPERIMENT_NAME"] = experiment
     _setdefault("MLFLOW_EXPERIMENT_NAME", "arbiter")
@@ -224,6 +223,30 @@ def openai_client():
 # --------------------------------------------------------------------------- #
 # MLflow
 # --------------------------------------------------------------------------- #
+def _has_mlflow_auth_provider(name: str) -> bool:
+    try:
+        import importlib.metadata as md
+        return any(e.name == name for e in md.entry_points(group="mlflow.request_auth_provider"))
+    except Exception:
+        return False
+
+
+def apply_mlflow_auth() -> None:
+    """Authenticate to the RHOAI MLflow with the pod's ServiceAccount token.
+
+    MLflow 3.10.x (pinned to the RHOAI 3.4 server) has no `kubernetes-namespaced` request-auth
+    provider, so MLFLOW_TRACKING_AUTH would be ignored silently and every call would hit the login
+    page. Use the mounted SA token as MLFLOW_TRACKING_TOKEN instead (an explicit token wins).
+    """
+    auth = os.environ.get("MLFLOW_TRACKING_AUTH")
+    if auth and _has_mlflow_auth_provider(auth):
+        return
+    if auth:
+        os.environ.pop("MLFLOW_TRACKING_AUTH", None)
+    if not os.environ.get("MLFLOW_TRACKING_TOKEN") and SA_TOKEN_PATH.exists():
+        os.environ["MLFLOW_TRACKING_TOKEN"] = SA_TOKEN_PATH.read_text().strip()
+
+
 def setup_mlflow(experiment: str | None = None):
     """Point MLflow at the RHOAI instance, the namespace workspace and an experiment.
 
@@ -231,6 +254,7 @@ def setup_mlflow(experiment: str | None = None):
     """
     import mlflow
 
+    apply_mlflow_auth()
     if experiment:
         os.environ["MLFLOW_EXPERIMENT_NAME"] = experiment
     mlflow.set_tracking_uri(os.environ["MLFLOW_TRACKING_URI"])

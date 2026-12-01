@@ -19,6 +19,7 @@ idempotent, so **recovery is simply re-running the same item**. Secrets are neve
 | 9 | `tenants` | `tenants/` (Helm) | – | `user1..15` + `team-1..4`: RBAC, MLflow RBAC, quotas, LimitRanges, env ConfigMap, DSPA, workbench. Stage with `TENANT_ARGS="--set userCount=2"` |
 | 10 | `grafana` | `grafana/` | – | Workshop Grafana (Thanos datasource + vLLM / llm-d / MaaS dashboards) |
 | 11 | `lmeval-datasets` | `lmeval-datasets/` | – | Pre-staged LMEval datasets per user namespace (`permitOnline=deny`) |
+| 11b | `demo` | `demo/` | – | `workshop-demo` reference workspace: RBAC, env, PVCs, LMEval data. Key Secret via `scripts/create-demo-key.sh`. Lab results produced by `demo/run/` Jobs |
 | 12 | `gpu-labels` | `scripts/label-gpu-nodes.sh` | – | Node roles shared / flex / station-1 / station-2 (only after the POC lanes are freed) |
 | 13 | `shared-model` | `shared-model/` | 2 | `qwen3-30b` + MaaSModelRef |
 | 14 | `lab3-stations` | `lab3-stations/` | – | Gemma cache + download Jobs, team handover / metrics RBAC, team MaaS access |
