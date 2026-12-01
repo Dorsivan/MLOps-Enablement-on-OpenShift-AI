@@ -57,6 +57,25 @@ def _setdefault(name: str, value: str | None) -> None:
         os.environ[name] = value
 
 
+_PUBLIC_MODEL_HOST = "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com"
+_INCLUSTER_MODEL_HOST = "http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local"
+
+
+def _prefer_incluster_model_url() -> None:
+    """Inside the cluster, call the model gateway directly.
+
+    The public route goes out through the internet-facing load balancer and the OpenShift router,
+    which drop long-waiting requests (~70-80 s) -> APIConnectionError on long arbiter steps.
+    The in-cluster service path has no such limit and MaaS auth still applies.
+    """
+    if not SA_TOKEN_PATH.exists():
+        return  # laptop / outside the cluster: keep the public URL
+    for var in ("OPENAI_API_BASE", "JUDGE_MODEL_URL"):
+        val = os.environ.get(var, "")
+        if val.startswith(_PUBLIC_MODEL_HOST):
+            os.environ[var] = _INCLUSTER_MODEL_HOST + val[len(_PUBLIC_MODEL_HOST):]
+
+
 def load_env(experiment: str | None = None, quiet: bool = False) -> dict[str, str]:
     """Fill in the workshop env vars (without overwriting existing ones).
 
@@ -119,6 +138,7 @@ def load_env(experiment: str | None = None, quiet: bool = False) -> dict[str, st
         width = max(len(k) for k in shown)
         for k, v in shown.items():
             print(f"{k.ljust(width)} = {v}")
+    _prefer_incluster_model_url()
     return shown
 
 

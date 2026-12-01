@@ -3,10 +3,10 @@ kind: ConfigMap
 metadata: {name: workshop-env, namespace: workshop-demo}
 data:
   MAAS_URL: "https://maas.apps.ocp.paladinaura.com"
-  OPENAI_API_BASE: "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1"
+  OPENAI_API_BASE: "http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1"
   MODEL_NAME: "qwen3-30b"
   LLM_BACKEND: "openai"
-  JUDGE_MODEL_URL: "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1"
+  JUDGE_MODEL_URL: "http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1"
   JUDGE_MODEL_NAME: "qwen3-30b"
   MLFLOW_TRACKING_URI: "https://rh-ai.apps.ocp.paladinaura.com/mlflow"
   MLFLOW_WORKSPACE: "workshop-demo"

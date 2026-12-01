@@ -9,7 +9,7 @@ facilitatorGroup: workshop-facilitators
 
 endpoints:
   maasUrl: https://maas.apps.ocp.paladinaura.com            # maas-api (keys)
-  sharedModelBase: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+  sharedModelBase: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
   modelName: qwen3-30b
   mlflowTrackingUri: https://rh-ai.apps.ocp.paladinaura.com/mlflow
 

@@ -18,7 +18,7 @@ from kfp import compiler, dsl, kubernetes
 
 LAB_RUNTIME_IMAGE = "image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest"
 MLFLOW_TRACKING_URI = "https://rh-ai.apps.ocp.paladinaura.com/mlflow"
-MAAS_BASE = "https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1"
+MAAS_BASE = "http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1"
 
 
 @dsl.component(base_image=LAB_RUNTIME_IMAGE)

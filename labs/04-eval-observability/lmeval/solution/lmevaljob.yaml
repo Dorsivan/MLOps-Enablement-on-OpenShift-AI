@@ -21,7 +21,7 @@ spec:
     - name: model
       value: qwen3-30b
     - name: base_url
-      value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1/chat/completions
+      value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1/chat/completions
     - name: num_concurrent
       value: "4"
     - name: max_retries

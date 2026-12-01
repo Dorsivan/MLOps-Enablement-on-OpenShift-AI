@@ -191,7 +191,7 @@ deploymentSpec:
         - name: MLFLOW_EXPERIMENT_NAME
           value: arbiter-eval
         - name: OPENAI_API_BASE
-          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+          value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
@@ -261,7 +261,7 @@ deploymentSpec:
         - name: MLFLOW_EXPERIMENT_NAME
           value: arbiter-eval
         - name: OPENAI_API_BASE
-          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+          value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
@@ -324,7 +324,7 @@ deploymentSpec:
         - name: MLFLOW_EXPERIMENT_NAME
           value: arbiter-eval
         - name: OPENAI_API_BASE
-          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+          value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
@@ -379,7 +379,7 @@ deploymentSpec:
         - name: MLFLOW_EXPERIMENT_NAME
           value: arbiter-eval
         - name: OPENAI_API_BASE
-          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+          value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
@@ -437,7 +437,7 @@ deploymentSpec:
         - name: MLFLOW_EXPERIMENT_NAME
           value: arbiter-eval
         - name: OPENAI_API_BASE
-          value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
+          value: http://workshop-gateway-data-science-gateway-class.workshop-models.svc.cluster.local/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
