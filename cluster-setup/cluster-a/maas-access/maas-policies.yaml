@@ -17,6 +17,22 @@ spec:
       - name: workshop-team-2
       - name: workshop-team-3
       - name: workshop-team-4
+      # workbench ServiceAccounts, so Lab 0 can create the key without a pasted token
+      - name: system:serviceaccounts:user1
+      - name: system:serviceaccounts:user2
+      - name: system:serviceaccounts:user3
+      - name: system:serviceaccounts:user4
+      - name: system:serviceaccounts:user5
+      - name: system:serviceaccounts:user6
+      - name: system:serviceaccounts:user7
+      - name: system:serviceaccounts:user8
+      - name: system:serviceaccounts:user9
+      - name: system:serviceaccounts:user10
+      - name: system:serviceaccounts:user11
+      - name: system:serviceaccounts:user12
+      - name: system:serviceaccounts:user13
+      - name: system:serviceaccounts:user14
+      - name: system:serviceaccounts:user15
     users:
       - system:serviceaccount:workshop-infra:maas-smoke
 ---
@@ -30,6 +46,21 @@ spec:
   owner:
     groups:
       - name: workshop-participants
+      - name: system:serviceaccounts:user1
+      - name: system:serviceaccounts:user2
+      - name: system:serviceaccounts:user3
+      - name: system:serviceaccounts:user4
+      - name: system:serviceaccounts:user5
+      - name: system:serviceaccounts:user6
+      - name: system:serviceaccounts:user7
+      - name: system:serviceaccounts:user8
+      - name: system:serviceaccounts:user9
+      - name: system:serviceaccounts:user10
+      - name: system:serviceaccounts:user11
+      - name: system:serviceaccounts:user12
+      - name: system:serviceaccounts:user13
+      - name: system:serviceaccounts:user14
+      - name: system:serviceaccounts:user15
     users: []
   modelRefs:
     - name: qwen3-30b
