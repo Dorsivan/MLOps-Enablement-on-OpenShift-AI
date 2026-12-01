@@ -64,3 +64,11 @@ OpenShift 4.20 with Red Hat OpenShift AI 3.4 and 6× NVIDIA A100-80GB. API: `htt
 ## Clusters
 - **A** (`api.ocp.paladinaura.com`, RHOAI 3.4, 6× A100): labs, shared models, MaaS, MLflow.
 - **B** (`api.ocp.ktthc.sandbox1766.opentlc.com`, RHOAI 3.5 SNO): not used (agentic showcase is out of scope).
+
+### Nice addition
+
+export MLFLOW_TRACKING_URI="https://<dashboard-url>/mlflow"
+export MLFLOW_TRACKING_TOKEN="$(oc whoami --show-token)"
+export MLFLOW_WORKSPACE="<project-name>"
+
+https://showroom-showroom-gj792-1-user.apps.cluster-gj792.dyn.redhatworkshops.io/
