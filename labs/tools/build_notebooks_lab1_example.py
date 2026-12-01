@@ -43,7 +43,7 @@ import yaml
 from common import arbiter_eval
 from common.prompt_lab import prompt_overrides, show_prompt, token_usage_table
 from app.models import GenerateRequest
-from app.pipeline import run_pipeline
+from app.pipeline import run_pipeline, analyze, generate
 
 os.environ["ARBITER_PROMPT_SOURCE"] = "code"   # read prompts from code, so we can swap one in-process
 exp = workshop_env.setup_mlflow("arbiter")
@@ -98,6 +98,14 @@ md('''
 Same pattern as `run_variant` in the lab: params, the prompt text as an artifact, one row per input, mean metrics.
 '''),
 code('''
+@mlflow.trace(name="example_analyze_generate", span_type="CHAIN")
+def analyze_and_generate(desc, namespace="lab1-example"):
+    """analyze -> generate only (no review); returns (raw manifests, trace id)."""
+    plan = analyze(desc, None, namespace)
+    raw = generate(plan, desc, namespace, 2)
+    return raw, mlflow.get_active_trace_id()
+
+
 def run_example_variant(name, overrides=None):
     overrides = overrides or {}
     rows = []
@@ -109,14 +117,21 @@ def run_example_variant(name, overrides=None):
             mlflow.log_text(text, f"prompts/{const}.txt")
         with prompt_overrides(**overrides):
             for desc in INPUTS:
-                r = run_pipeline(GenerateRequest(description=desc, namespace="lab1-example"))
-                rows.append({
-                    "description": desc,
-                    "probes": score(arbiter_eval.has_health_probes, r.raw_manifests),
-                    "std_labels": has_std_labels(r.raw_manifests),
-                    "valid_yaml": score(arbiter_eval.is_valid_yaml, r.raw_manifests),
-                    "trace_id": r.trace_id,
-                })
+                # Only analyze + generate matter here (we score the raw generate output), so skip the
+                # review call. A failing input is recorded instead of stopping the demo.
+                try:
+                    raw, trace_id = analyze_and_generate(desc)
+                    rows.append({
+                        "description": desc,
+                        "probes": score(arbiter_eval.has_health_probes, raw),
+                        "std_labels": has_std_labels(raw),
+                        "valid_yaml": score(arbiter_eval.is_valid_yaml, raw),
+                        "error": "",
+                        "trace_id": trace_id,
+                    })
+                except Exception as exc:  # e.g. the model returned invalid JSON in analyze
+                    rows.append({"description": desc, "probes": 0.0, "std_labels": 0.0,
+                                 "valid_yaml": 0.0, "error": type(exc).__name__, "trace_id": None})
         df = pd.DataFrame(rows)
         mlflow.log_metrics({
             "raw_probes_rate": df["probes"].mean(),

@@ -346,9 +346,13 @@ def predict_inprocess(description: str) -> str:
     from app.models import GenerateRequest
     from app.pipeline import run_pipeline
 
-    resp = run_pipeline(
-        GenerateRequest(description=description, namespace=EVAL_NAMESPACE, replicas=2)
-    )
+    try:
+        resp = run_pipeline(
+            GenerateRequest(description=description, namespace=EVAL_NAMESPACE, replicas=2)
+        )
+    except Exception as exc:  # invalid JSON from the model, timeouts, ...: a quality failure, not a crash
+        print(f"  arbiter failed for {description[:50]!r}: {type(exc).__name__}: {str(exc)[:120]}")
+        return ""
     return resp.final_manifests
 
 
