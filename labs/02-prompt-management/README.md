@@ -2,7 +2,7 @@
 
 ## Goal
 Treat prompts as versioned, governed assets instead of code constants:
-- register arbiter's 6 prompts in the **MLflow Prompt Registry** of your workspace, with commit messages and tags,
+- find arbiter's 6 prompts in the **MLflow Prompt Registry** of your workspace (arbiter registers v1 automatically, with a `production` alias, the first time it runs), then manage their **versions and lifecycle**,
 - create a new version from your Lab 1 winner and manage it with the aliases **`staging`** and **`production`**,
 - deploy arbiter so it serves `prompts:/arbiter-…@production`,
 - **promote** and **roll back** by moving an alias, with no rebuild and no redeploy,
@@ -10,7 +10,7 @@ Treat prompts as versioned, governed assets instead of code constants:
 
 ## Expected result
 - MLflow → **Prompts**: `arbiter-analyze-system`, `arbiter-analyze-user`, `arbiter-generate-system`, `arbiter-generate-user`,
-  `arbiter-review-system`, `arbiter-review-user`. Each has v1 ("Initial import from app/prompts.py"). At least one has a v2 tagged
+  `arbiter-review-system`, `arbiter-review-user`. Each has v1 (registered automatically by arbiter). At least one has a v2 tagged
   `source=lab1`. Both aliases are set, and `production` points past v1 for at least one prompt.
 - `oc get deploy,svc,route arbiter` in your namespace shows a running arbiter. `GET /prompts` returns the resolved versions.
 - Experiment **arbiter** → **Traces**: requests served by the deployment carry tags such as
@@ -19,8 +19,7 @@ Treat prompts as versioned, governed assets instead of code constants:
 ![Prompt registry with aliases](../../docs/img/lab2-prompts.png)
 
 ## Steps
-1. Open `lab2.ipynb`. **Step 1:** register the 6 prompts (`register_prompts.py` → `register_all`). You can also do this from a terminal:
-   `python register_prompts.py -m "Initial import from app/prompts.py"`.
+1. Open `lab2.ipynb`. **Step 1:** check that arbiter already registered v1 of its 6 prompts (it does this on startup/first use and points `production` at v1), then add the `staging` alias. `register_all` is idempotent: if the template text is unchanged it creates **no** new version, it only sets the aliases. Terminal equivalent: `python register_prompts.py -m "Initial import from app/prompts.py"`.
 2. **Step 2:** register a new version from `~/lab1_best_prompts.json` (or the sample) and point `staging` at it.
 3. **Step 3:** run arbiter in-process with `ARBITER_PROMPT_ALIAS=staging` and look at the trace tags.
 4. **Step 4:** deploy arbiter from a terminal:

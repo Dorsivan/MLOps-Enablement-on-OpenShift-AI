@@ -67,5 +67,5 @@ spec:
         - name: NLTK_DATA
           value: /opt/app-root/src/hf_home/nltk_data
       resources:
-        requests: {cpu: "1", memory: 4Gi}
+        requests: {cpu: 200m, memory: 2Gi}   # CPU workers are tight; it mostly waits on the model
         limits: {cpu: "2", memory: 8Gi}
