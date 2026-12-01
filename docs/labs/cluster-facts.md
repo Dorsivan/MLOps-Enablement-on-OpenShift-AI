@@ -33,3 +33,7 @@ See `docs/plans/agentic-part.md`. In short: SNO g6.8xlarge (32 vCPU / 124 GiB, 1
 - Whether MaaS accepts ServiceAccount tokens for key creation (`labs/00-setup` falls back to a pasted user token).
 - Whether the cluster's vLLM image supports Gemma 4. The fallback is `gemma-4-26B-A4B-it-FP8-dynamic` or Qwen3-32B.
 - GPU-node network (bandwidth, RDMA) for Lab 3 P/D expectations.
+
+## Work-arounds applied (2026-12-01)
+- **LLMInferenceService webhook:** `connection-llmisvc-v1alpha1/v1alpha2` entries in `mutating.odh-model-controller.opendatahub.io` point at paths the deployed odh-model-controller doesn't serve, so every LLMInferenceService create/update failed. Both are set to `failurePolicy: Ignore` by `cluster-setup/cluster-a/scripts/fix-llmisvc-webhook.sh`. The operator may revert this; re-run the script (`--check` shows the state).
+- **OVN routes:** two missing inter-node routes were re-added by hand (see the networking section of the test plan, `tests/smoke_network.sh`).
