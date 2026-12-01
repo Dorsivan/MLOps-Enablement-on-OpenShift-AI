@@ -74,6 +74,7 @@ def _wire(task: dsl.PipelineTask) -> dsl.PipelineTask:
         "MLFLOW_TRACKING_AUTH": "kubernetes-namespaced",
         "OPENAI_API_BASE": MAAS_BASE,
         "MODEL_NAME": "qwen3-30b",
+        "ARBITER_MAX_TOKENS": "8192",   # 4096 truncates the review JSON
         "ARBITER_PROMPT_SOURCE": "registry",
     }.items():
         task.set_env_variable(k, v)

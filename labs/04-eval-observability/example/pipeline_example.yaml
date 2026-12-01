@@ -85,6 +85,8 @@ deploymentSpec:
           value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         - name: ARBITER_PROMPT_SOURCE
           value: registry
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
@@ -136,6 +138,8 @@ deploymentSpec:
           value: https://maas-gateway-workshop-models.apps.ocp.paladinaura.com/workshop-models/qwen3-30b/v1
         - name: MODEL_NAME
           value: qwen3-30b
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         - name: ARBITER_PROMPT_SOURCE
           value: registry
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest

@@ -187,6 +187,7 @@ def _wire_env(task: dsl.PipelineTask) -> dsl.PipelineTask:
     task.set_env_variable("OPENAI_API_BASE", MAAS_BASE)
     task.set_env_variable("MODEL_NAME", "qwen3-30b")
     task.set_env_variable("ARBITER_PROMPT_SOURCE", "registry")
+    task.set_env_variable("ARBITER_MAX_TOKENS", "8192")   # 4096 truncates the review JSON
     task.set_caching_options(False)  # always re-evaluate; prompts change behind aliases
     return task
 

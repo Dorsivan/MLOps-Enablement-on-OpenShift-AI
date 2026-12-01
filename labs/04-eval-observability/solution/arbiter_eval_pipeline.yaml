@@ -196,6 +196,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
           value: registry
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-evaluate-alias-2:
       container:
@@ -262,6 +264,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
           value: registry
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-gate:
       container:
@@ -321,6 +325,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
           value: registry
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-load-dataset:
       container:
@@ -372,6 +378,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
           value: registry
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-promote:
       container:
@@ -426,6 +434,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_PROMPT_SOURCE
           value: registry
+        - name: ARBITER_MAX_TOKENS
+          value: '8192'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
 pipelineInfo:
   description: Evaluate staging vs production prompts for arbiter, gate, and promote.
