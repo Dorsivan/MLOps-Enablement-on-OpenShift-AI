@@ -1,7 +1,7 @@
 """Lab 4, part B: arbiter prompt CI pipeline (Kubeflow Pipelines v2 / RHOAI Data Science Pipelines).
 
     load_dataset ─┬─> evaluate(alias=staging)   ─┐
-                  └─> evaluate(alias=production) ─┴─> gate ──(passed)──> promote staging → production
+                  └─> evaluate(alias=production) ─┴─> gate ──(passed)──> promote staging -> production
 
 * Every component runs in the `lab-runtime` image, which has arbiter@workshop,
   llm_evaluation@workshop and labs/common baked in.
@@ -223,4 +223,4 @@ def arbiter_prompt_ci(
         _wire_env(promote(
             mlflow_workspace=mlflow_workspace,
             prompt_names=ARBITER_PROMPTS, from_alias="staging", to_alias="production",
-        )).set_display_name("promote staging → production")
+        )).set_display_name("promote staging -> production")

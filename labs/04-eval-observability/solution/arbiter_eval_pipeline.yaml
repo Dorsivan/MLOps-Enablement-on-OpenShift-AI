@@ -34,7 +34,7 @@ components:
                 runtimeValue:
                   constant: production
           taskInfo:
-            name: "promote staging \u2192 production"
+            name: promote staging -> production
     inputDefinitions:
       parameters:
         pipelinechannel--gate-Output:
