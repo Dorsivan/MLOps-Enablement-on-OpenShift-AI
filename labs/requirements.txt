@@ -1,13 +1,15 @@
 # Workshop lab dependencies (installed in every participant workbench).
+# The workbench image's default index (packages.redhat.com, RHOAI 3.5) has no mlflow 3.10.x;
+# public PyPI provides it. The cluster's MLflow server is 3.10.1, so the client must match.
+--extra-index-url https://pypi.org/simple
 # Python 3.12 (RHOAI 2025.2 workbench images).
 
 # Applications under test — workshop branches (see docs/labs/conventions.md)
 arbiter @ git+https://github.com/Dorsivan/arbiter@workshop
 llm_evaluation @ git+https://github.com/Dorsivan/evaluation_library@workshop
 
-# MLflow client. PIN to the RHOAI 3.4 MLflow server version once known
-# (labs/00-setup/check_env.ipynb prints it), e.g. mlflow[kubernetes]==3.10.1
-mlflow[kubernetes]>=3.10,<3.11
+# MLflow client pinned to the cluster's MLflow server (3.10.1)
+mlflow>=3.10,<3.11
 
 openai>=1.40
 pyyaml>=6.0
