@@ -234,19 +234,24 @@ def _has_mlflow_auth_provider(name: str) -> bool:
 
 
 def apply_mlflow_auth() -> None:
-    """Authenticate to the RHOAI MLflow with the pod's ServiceAccount token.
+    """Authenticate to the RHOAI MLflow with a bearer token.
 
-    MLflow 3.10.x (pinned to the RHOAI 3.4 server) has no `kubernetes-namespaced` request-auth
-    provider, so MLFLOW_TRACKING_AUTH would be ignored silently and every call would hit the login
-    page. Use the mounted SA token as MLFLOW_TRACKING_TOKEN instead (an explicit token wins).
+    Always prefer an explicit MLFLOW_TRACKING_TOKEN, else the pod's ServiceAccount token. Any
+    MLFLOW_TRACKING_AUTH provider is disabled: on 3.10 it doesn't exist, and on newer clients
+    (e.g. the image's 3.14) the `kubernetes-namespaced` provider doesn't authenticate through the
+    RHOAI 3.4 gateway, so requests hit the HTML login page ("Invalid JSON ... server-info").
     """
-    auth = os.environ.get("MLFLOW_TRACKING_AUTH")
-    if auth and _has_mlflow_auth_provider(auth):
-        return
-    if auth:
-        os.environ.pop("MLFLOW_TRACKING_AUTH", None)
     if not os.environ.get("MLFLOW_TRACKING_TOKEN") and SA_TOKEN_PATH.exists():
         os.environ["MLFLOW_TRACKING_TOKEN"] = SA_TOKEN_PATH.read_text().strip()
+    if os.environ.get("MLFLOW_TRACKING_TOKEN"):
+        os.environ.pop("MLFLOW_TRACKING_AUTH", None)
+
+
+_AUTH_HELP = (
+    "MLflow rejected the request as not authenticated (the gateway answered with its login page). "
+    "In your workbench this is automatic: run `git pull` and restart the kernel. Outside the cluster, "
+    "set MLFLOW_TRACKING_TOKEN to your OpenShift token first: export MLFLOW_TRACKING_TOKEN=$(oc whoami -t)"
+)
 
 
 def setup_mlflow(experiment: str | None = None):
@@ -263,7 +268,12 @@ def setup_mlflow(experiment: str | None = None):
     workspace = os.environ.get("MLFLOW_WORKSPACE")
     if workspace and hasattr(mlflow, "set_workspace"):
         mlflow.set_workspace(workspace)
-    return mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT_NAME", "arbiter"))
+    try:
+        return mlflow.set_experiment(os.environ.get("MLFLOW_EXPERIMENT_NAME", "arbiter"))
+    except Exception as exc:
+        if "Invalid JSON" in str(exc) or "server-info" in str(exc):
+            raise RuntimeError(_AUTH_HELP) from exc
+        raise
 
 
 def mlflow_server_version() -> str | None:
