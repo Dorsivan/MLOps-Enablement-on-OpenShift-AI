@@ -240,12 +240,17 @@ def enrich_with_server_metrics(rows: list[dict[str, Any]]) -> None:
 def _setup_auth() -> None:
     """Prefer MLflow's kubernetes-namespaced auth (needs the `kubernetes` package from
     mlflow[kubernetes]); fall back to sending the pod's SA token as a bearer token."""
-    if os.environ.get("MLFLOW_TRACKING_AUTH") == "kubernetes-namespaced":
+    auth = os.environ.get("MLFLOW_TRACKING_AUTH")
+    if auth:
+        # Only keep it if MLflow actually has a request-auth plugin of that name (MLflow 3.10, pinned
+        # to the RHOAI 3.4 server, has none - having the `kubernetes` package is not enough).
         try:
-            import kubernetes  # noqa: F401
-            return
-        except ImportError:
-            os.environ.pop("MLFLOW_TRACKING_AUTH")
+            import importlib.metadata as md
+            if any(e.name == auth for e in md.entry_points(group="mlflow.request_auth_provider")):
+                return
+        except Exception:
+            pass
+        os.environ.pop("MLFLOW_TRACKING_AUTH", None)
     if not os.environ.get("MLFLOW_TRACKING_TOKEN") and SA_TOKEN.exists():
         os.environ["MLFLOW_TRACKING_TOKEN"] = SA_TOKEN.read_text().strip()
 
