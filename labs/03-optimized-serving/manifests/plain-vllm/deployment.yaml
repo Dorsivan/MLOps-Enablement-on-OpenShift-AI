@@ -7,7 +7,7 @@ metadata:
     workshop.redhat.com/part-of: mlops-workshop
     workshop.redhat.com/lab: "3"
 spec:
-  replicas: 1
+  replicas: 0   # verified serving 2026-12-01; scale to 1 on lab day (flex GPU, qwen3-30b at 1 replica)
   strategy:
     type: Recreate            # one GPU, no surge
   selector:

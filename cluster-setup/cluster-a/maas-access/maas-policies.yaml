@@ -17,7 +17,8 @@ spec:
       - name: workshop-team-2
       - name: workshop-team-3
       - name: workshop-team-4
-    users: []
+    users:
+      - system:serviceaccount:workshop-infra:maas-smoke
 ---
 # Per-key token budget for participants (visible 429 if someone floods the shared model)
 apiVersion: maas.opendatahub.io/v1alpha1
@@ -47,7 +48,8 @@ spec:
   owner:
     groups:
       - name: workshop-facilitators
-    users: []
+    users:
+      - system:serviceaccount:workshop-infra:maas-smoke
   modelRefs:
     - name: qwen3-30b
       namespace: workshop-models

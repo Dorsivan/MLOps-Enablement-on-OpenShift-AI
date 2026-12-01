@@ -8,6 +8,8 @@ URL = os.environ.get("MLFLOW_TRACKING_URI", "https://rh-ai.apps.ocp.paladinaura.
 WS = os.environ.get("MLFLOW_WORKSPACE", "user1")
 OTHER = os.environ.get("OTHER_WORKSPACE", "user2")
 tok = os.environ.get("MLFLOW_TRACKING_TOKEN") or subprocess.run(["oc", "whoami", "-t"], capture_output=True, text=True, timeout=20).stdout.strip()
+if not tok:  # cert-based kubeconfig: use a workshop SA that has MLflow access in user1
+    tok = subprocess.run(["oc", "create", "token", "default", "-n", "user1", "--duration=15m"], capture_output=True, text=True, timeout=20).stdout.strip()
 os.environ.update(MLFLOW_TRACKING_URI=URL, MLFLOW_TRACKING_TOKEN=tok, MLFLOW_TRACKING_INSECURE_TLS="true")
 P = F = 0
 def ok(i, d):
@@ -31,6 +33,10 @@ try:
         f(1)
     arts = [a.path for a in c.list_artifacts(run.info.run_id)]
     (ok if any(a.endswith(".txt") for a in arts) else bad)("ML-02", f"run + artifact via server (MinIO) in workspace {WS}: {arts}")
+    try:
+        mlflow.flush_trace_async_logging()
+    except Exception:
+        pass
     traces = mlflow.search_traces(experiment_ids=[exp_id])
     (ok if len(traces) >= 1 else bad)("ML-03", f"trace recorded ({len(traces)})")
     pn = f"smoke-prompt-{uuid.uuid4().hex[:6]}"

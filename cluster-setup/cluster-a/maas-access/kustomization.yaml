@@ -7,3 +7,4 @@ resources:
   - maas-policies.yaml
   - limitador-podmonitor.yaml
   - payload-processing-netpol.yaml
+  - smoke-sa.yaml

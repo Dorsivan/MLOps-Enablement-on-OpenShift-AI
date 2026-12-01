@@ -2,7 +2,7 @@
 # MaaS: key API reachable, 401 without credentials, chat with key, tool calling, OpenShift-token auth.
 # Usage: MAAS_KEY=sk-oai-... ./smoke_maas.sh   (key is never printed). Optional: RATE=1 to test 429.
 set -uo pipefail; cd "$(dirname "$0")"; source lib.sh
-TOK=$(oc whoami -t)
+TOK=$(oc whoami -t 2>/dev/null || true); [ -n "$TOK" ] || TOK=$(oc create token default -n user1 --duration=15m)
 c=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 -H "Authorization: Bearer $TOK" $MAAS_URL/maas-api/v1/models); [ "$c" = 200 ] && pass "M-01 maas-api /v1/models ($c)" || fail "M-01 maas-api /v1/models ($c)"
 c=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 $MAAS_URL/maas-api/v1/models); [ "$c" = 401 ] && pass "M-02 maas-api without token -> 401" || fail "M-02 maas-api without token -> $c"
 c=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 20 -X POST $MODEL_BASE/chat/completions -H 'Content-Type: application/json' -d '{"model":"qwen3-30b","messages":[{"role":"user","content":"hi"}],"max_tokens":5}'); [ "$c" = 401 ] && pass "M-03 model without key -> 401" || fail "M-03 model without key -> $c (404/503 = model not deployed)"

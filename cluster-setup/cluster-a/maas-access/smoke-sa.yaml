@@ -1,0 +1,6 @@
+# ServiceAccount used by tests/smoke_maas.sh to create a short-lived MaaS key (facilitator subscription).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: maas-smoke
+  namespace: workshop-infra
