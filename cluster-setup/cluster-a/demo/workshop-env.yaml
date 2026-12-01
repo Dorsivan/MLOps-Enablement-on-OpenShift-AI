@@ -19,3 +19,4 @@ data:
   PIPELINE_NAMESPACE: "team-1"
   TEAM: "team-1"
   ARBITER_MAX_TOKENS: "8192"   # 4096 truncates the review JSON for multi-component apps
+  MLFLOW_GENAI_EVAL_MAX_WORKERS: "2"   # default 10 saturates the shared GPU

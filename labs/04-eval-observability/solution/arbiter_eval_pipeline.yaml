@@ -198,6 +198,8 @@ deploymentSpec:
           value: registry
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-evaluate-alias-2:
       container:
@@ -266,6 +268,8 @@ deploymentSpec:
           value: registry
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-gate:
       container:
@@ -327,6 +331,8 @@ deploymentSpec:
           value: registry
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-load-dataset:
       container:
@@ -380,6 +386,8 @@ deploymentSpec:
           value: registry
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
     exec-promote:
       container:
@@ -436,6 +444,8 @@ deploymentSpec:
           value: registry
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
 pipelineInfo:
   description: Evaluate staging vs production prompts for arbiter, gate, and promote.

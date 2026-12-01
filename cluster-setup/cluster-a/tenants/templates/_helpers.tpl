@@ -28,6 +28,10 @@ data:
   ARBITER_PROMPT_SOURCE: "registry"
   ARBITER_PROMPT_ALIAS: "production"
   ARBITER_PROMPT_CACHE_TTL: "30"
+  # mlflow.genai.evaluate defaults to 10 parallel predictions; 15 users x 10 arbiter pipelines
+  # saturate the single shared GPU (requests then exceed the 600s route timeout)
+  MLFLOW_GENAI_EVAL_MAX_WORKERS: "2"
+  ARBITER_MAX_TOKENS: "8192"
   ARBITER_URL: {{ printf "http://arbiter.%s.svc:8000" .ns | quote }}
   WORKSHOP_NAMESPACE: {{ .ns | quote }}
   {{- with .team }}

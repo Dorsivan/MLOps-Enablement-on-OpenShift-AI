@@ -87,6 +87,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         - name: ARBITER_PROMPT_SOURCE
           value: registry
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
@@ -140,6 +142,8 @@ deploymentSpec:
           value: qwen3-30b
         - name: ARBITER_MAX_TOKENS
           value: '8192'
+        - name: MLFLOW_GENAI_EVAL_MAX_WORKERS
+          value: '2'
         - name: ARBITER_PROMPT_SOURCE
           value: registry
         image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest

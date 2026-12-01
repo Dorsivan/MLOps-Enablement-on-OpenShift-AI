@@ -75,6 +75,7 @@ def _wire(task: dsl.PipelineTask) -> dsl.PipelineTask:
         "OPENAI_API_BASE": MAAS_BASE,
         "MODEL_NAME": "qwen3-30b",
         "ARBITER_MAX_TOKENS": "8192",   # 4096 truncates the review JSON
+        "MLFLOW_GENAI_EVAL_MAX_WORKERS": "2",   # default 10 saturates the shared GPU
         "ARBITER_PROMPT_SOURCE": "registry",
     }.items():
         task.set_env_variable(k, v)

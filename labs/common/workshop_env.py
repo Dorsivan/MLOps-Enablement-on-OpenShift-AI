@@ -90,6 +90,8 @@ def load_env(experiment: str | None = None, quiet: bool = False) -> dict[str, st
     _setdefault("ARBITER_PROMPT_SOURCE", "registry")
     _setdefault("ARBITER_PROMPT_ALIAS", "production")
     _setdefault("ARBITER_PROMPT_CACHE_TTL", "30")
+    _setdefault("ARBITER_MAX_TOKENS", "8192")
+    _setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "2")   # default 10 saturates the shared GPU
     _setdefault("ARBITER_URL", f"http://arbiter.{ns}.svc:8000")
 
     shown = {
