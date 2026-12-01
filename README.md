@@ -68,7 +68,9 @@ OpenShift 4.20 with Red Hat OpenShift AI 3.4 and 6× NVIDIA A100-80GB. API: `htt
 ### Nice addition
 
 export MLFLOW_TRACKING_URI="https://<dashboard-url>/mlflow"
+
 export MLFLOW_TRACKING_TOKEN="$(oc whoami --show-token)"
+
 export MLFLOW_WORKSPACE="<project-name>"
 
 https://showroom-showroom-gj792-1-user.apps.cluster-gj792.dyn.redhatworkshops.io/
