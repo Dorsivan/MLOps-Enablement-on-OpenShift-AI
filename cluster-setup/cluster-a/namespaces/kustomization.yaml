@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - models-view.yaml
+  - rhoai-apps-view.yaml
