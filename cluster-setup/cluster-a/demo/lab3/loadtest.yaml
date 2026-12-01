@@ -1,0 +1,65 @@
+# Side-by-side live load: identical phased workload against gemma-agg and gemma-pd (watch Grafana).
+# Started/stopped by run-load.sh. In-cluster gateway, no MaaS key.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-gemma-agg
+  namespace: workshop-demo
+  labels: {workshop.redhat.com/lab: "3", workshop.redhat.com/loadtest: "true"}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1500
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {workshop.redhat.com/loadtest: "true"}
+      annotations: {sidecar.istio.io/inject: "false"}
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: feature.node.kubernetes.io/pci-10de.present, operator: DoesNotExist}
+      containers:
+        - name: load
+          image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+          command: ["python", "/scripts/loadgen.py"]
+          env:
+            - {name: TARGET_BASE, value: "http://demo-gateway-data-science-gateway-class.workshop-demo.svc.cluster.local/workshop-demo/gemma-agg/v1"}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: lab3-loadgen}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-gemma-pd
+  namespace: workshop-demo
+  labels: {workshop.redhat.com/lab: "3", workshop.redhat.com/loadtest: "true"}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1500
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {workshop.redhat.com/loadtest: "true"}
+      annotations: {sidecar.istio.io/inject: "false"}
+    spec:
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: feature.node.kubernetes.io/pci-10de.present, operator: DoesNotExist}
+      containers:
+        - name: load
+          image: image-registry.openshift-image-registry.svc:5000/workshop-images/lab-runtime:latest
+          command: ["python", "/scripts/loadgen.py"]
+          env:
+            - {name: TARGET_BASE, value: "http://demo-gateway-data-science-gateway-class.workshop-demo.svc.cluster.local/workshop-demo/gemma-pd/v1"}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: lab3-loadgen}}]

@@ -1,0 +1,25 @@
+# SA used by the Lab 3 benchmark Job: logs to MLflow (workspace workshop-demo) and reads vLLM
+# metrics through the Thanos tenancy port (needs `view` in the namespace).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: benchmark
+  namespace: workshop-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: benchmark-mlflow-integration
+  namespace: workshop-demo
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: mlflow-operator-mlflow-integration}
+subjects:
+  - {kind: ServiceAccount, name: benchmark, namespace: workshop-demo}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: benchmark-metrics-view
+  namespace: workshop-demo
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: view}
+subjects:
+  - {kind: ServiceAccount, name: benchmark, namespace: workshop-demo}

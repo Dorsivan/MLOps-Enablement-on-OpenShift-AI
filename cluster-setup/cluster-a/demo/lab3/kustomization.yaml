@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Lab 3 SOLUTION running in workshop-demo: gemma-agg (2 replicas) + gemma-pd (1 prefill + 1 decode).
+# No nodeSelector (any free tolerating A100), in-cluster gateway demo-gateway, no MaaS.
+namespace: workshop-demo
+resources:
+  - gemma-cache.yaml
+  - demo-gateway.yaml
+  - benchmark-rbac.yaml
+  - ../../../../labs/03-optimized-serving/manifests/llmisvc-aggregated
+  - ../../../../labs/03-optimized-serving/manifests/llmisvc-pd
+  - ../../../../labs/03-optimized-serving/benchmark
+components:
+  - ../../../../labs/03-optimized-serving/overlays/a100
+patches:
+  - target: {kind: LLMInferenceService, name: gemma-agg}
+    patch: |-
+      - op: remove
+        path: /spec/template/nodeSelector
+      - op: replace
+        path: /spec/router/gateway/refs
+        value: [{name: demo-gateway}]
+  - target: {kind: LLMInferenceService, name: gemma-pd}
+    patch: |-
+      - op: remove
+        path: /spec/template/nodeSelector
+      - op: remove
+        path: /spec/prefill/template/nodeSelector
+      - op: replace
+        path: /spec/router/gateway/refs
+        value: [{name: demo-gateway}]
+  # No MaaS in the demo: drop the MaaSModelRefs shipped with the solution manifests
+  - patch: |-
+      $patch: delete
+      apiVersion: maas.opendatahub.io/v1alpha1
+      kind: MaaSModelRef
+      metadata:
+        name: gemma-agg
+  - patch: |-
+      $patch: delete
+      apiVersion: maas.opendatahub.io/v1alpha1
+      kind: MaaSModelRef
+      metadata:
+        name: gemma-pd

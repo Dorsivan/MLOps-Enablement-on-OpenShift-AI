@@ -30,3 +30,21 @@ MLflow UI: `https://rh-ai.apps.ocp.paladinaura.com/mlflow`, workspace `workshop-
    then `oc apply -n workshop-demo -f lmeval/solution/lmevaljob.yaml` and `lmeval_to_mlflow.py --job arbiter-model-ifeval`.
 
 Inventory at any time: `MLFLOW_WORKSPACE=workshop-demo python tests/mlflow_inventory.py`, run from a pod with MLflow access.
+
+## Lab 3 solution running in `workshop-demo` (`lab3/`)
+`oc apply -k cluster-setup/cluster-a/demo/lab3` deploys the Lab 3 **solution** next to the other demo results:
+
+| Object | What |
+|---|---|
+| PV `workshop-demo-gemma-cache` + PVC `gemma-cache` | Read-only view of team-1's already-downloaded Gemma cache (same NFS export), so no second download |
+| Gateway `demo-gateway` | In-cluster model gateway (no public Route, no MaaS, no key); pod kept off GPU nodes |
+| `gemma-agg` | Gemma-4-31B FP8, 2 aggregated replicas (llm-d scheduler, prefix caching), no nodeSelector |
+| `gemma-pd` | Same model, 1 prefill + 1 decode (NIXL over TCP: `UCX_TLS=tcp,cuda_copy` on A100) |
+| SA `benchmark` + ConfigMap `lab3-benchmark-scripts` | For the benchmark Job (MLflow workspace `workshop-demo`, Thanos `view`) |
+
+Endpoints (from any pod): `http://demo-gateway-data-science-gateway-class.workshop-demo.svc.cluster.local/workshop-demo/gemma-agg/v1` and `.../gemma-pd/v1`.
+Benchmark results: MLflow workspace `workshop-demo`, experiment `serving-benchmarks` (runs `aggregated`, `pd-split`, `plain-vllm`, `comparison`).
+
+**Live side-by-side load (watch Grafana):** `cluster-setup/cluster-a/demo/lab3/run-load.sh start|stop|status` runs an identical
+decode-heavy workload (≈1500 in / 1500 out tokens) against both models: concurrency 8 for 5 min, 16 for 5 min, 4 for 5 min.
+Grafana: https://workshop-grafana.apps.ocp.paladinaura.com, dashboards "vLLM overview" and "llm-d prefill/decode", namespace `workshop-demo`.
