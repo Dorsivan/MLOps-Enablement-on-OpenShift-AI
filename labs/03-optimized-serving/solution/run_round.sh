@@ -13,7 +13,7 @@
 set -euo pipefail
 
 LAB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEAM=""; CONFIG=""; STREAMS="[1,4,8,16]"; RUN_K6=false; KEEP=true
+TEAM=""; CONFIG=""; STREAMS="[1,4,8,16]"; RUN_K6=false; KEEP=true; MLFLOW_WS=""
 MAAS_URL="${MAAS_URL:-https://maas.apps.ocp.paladinaura.com}"
 
 while [[ $# -gt 0 ]]; do
@@ -21,6 +21,7 @@ while [[ $# -gt 0 ]]; do
     --team) TEAM="$2"; shift 2 ;;
     --config) CONFIG="$2"; shift 2 ;;
     --streams) STREAMS="$2"; shift 2 ;;
+    --mlflow-workspace) MLFLOW_WS="$2"; shift 2 ;;   # default: the team namespace
     --k6) RUN_K6=true; shift ;;
     --no-keep) KEEP=false; shift ;;
     --keep) KEEP=true; shift ;;
@@ -29,6 +30,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ "$TEAM" =~ ^team-[1-4]$ ]] || { echo "--team must be team-1..team-4" >&2; exit 2; }
+MLFLOW_WS="${MLFLOW_WS:-$TEAM}"
 case "$TEAM" in team-1|team-2) STATION=station-1 ;; *) STATION=station-2 ;; esac
 case "$TEAM" in team-1) PARTNER=team-2 ;; team-2) PARTNER=team-1 ;; team-3) PARTNER=team-4 ;; team-4) PARTNER=team-3 ;; esac
 
@@ -41,7 +43,7 @@ esac
 
 render() {  # substitute ${VAR} placeholders without needing envsubst
   sed -e "s|\${TEAM}|${TEAM}|g" -e "s|\${CONFIG}|${RUN_NAME}|g" -e "s|\${STATION}|${STATION}|g" \
-      -e "s|\${LLMISVC}|${LLMISVC}|g" -e "s|\${TARGET}|${TARGET}|g" -e "s|\${STREAMS}|${STREAMS}|g" "$1"
+      -e "s|\${LLMISVC}|${LLMISVC}|g" -e "s|\${TARGET}|${TARGET}|g" -e "s|\${STREAMS}|${STREAMS}|g" -e "s|\${MLFLOW_WS}|${MLFLOW_WS}|g" "$1"
 }
 
 echo "==> team=${TEAM} station=${STATION} config=${RUN_NAME} (A100)"
@@ -72,12 +74,13 @@ else
   oc -n "$TEAM" wait llminferenceservice/"$NAME" --for=condition=Ready --timeout=25m
   oc -n "$TEAM" get pods -l app.kubernetes.io/name="$NAME" -o wide
 
-  echo "==> waiting for MaaS to publish the route"
+  echo "==> waiting for MaaS to enforce auth on the model route (generated AuthPolicy maas-auth-${NAME})"
+  # Under the per-namespace gateway pattern MaaSModelRef reports Failed, but the maas-controller
+  # still generates and enforces the AuthPolicy/TokenRateLimitPolicy - wait for those instead.
   for i in $(seq 1 60); do
-    phase=$(oc -n "$TEAM" get maasmodelref "$NAME" -o jsonpath='{.status.phase}' 2>/dev/null || true)
-    [[ "$phase" == "Ready" ]] && break; sleep 5
+    oc -n "$TEAM" get authpolicy "maas-auth-${NAME}" >/dev/null 2>&1 && break; sleep 5
   done
-  echo "    MaaSModelRef phase: ${phase:-unknown}"
+  echo "    AuthPolicy: $(oc -n "$TEAM" get authpolicy "maas-auth-${NAME}" -o jsonpath='{.status.conditions[?(@.type=="Enforced")].status}' 2>/dev/null || echo missing)"
 
   echo "==> smoke test through MaaS"
   KEY=$(oc -n "$TEAM" get secret maas-api-key -o jsonpath='{.data.api-key}' | base64 -d)
@@ -110,4 +113,4 @@ fi
 if ! $KEEP && [[ "$RUN_NAME" != "plain-vllm" ]]; then
   oc -n "$TEAM" delete llminferenceservice "$NAME" --wait=false
 fi
-echo "==> done. Compare runs in MLflow: workspace ${TEAM}, experiment serving-benchmarks"
+echo "==> done. Compare runs in MLflow: workspace ${MLFLOW_WS}, experiment serving-benchmarks"

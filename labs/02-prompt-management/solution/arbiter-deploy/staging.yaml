@@ -29,6 +29,7 @@ spec:
       containers:
         - name: arbiter
           image: image-registry.openshift-image-registry.svc:5000/workshop-images/arbiter:workshop
+          imagePullPolicy: Always
           ports:
             - containerPort: 8000
           envFrom:

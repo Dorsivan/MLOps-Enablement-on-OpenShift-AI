@@ -46,6 +46,9 @@ kind: Route
 metadata:
   name: maas-gateway
   namespace: workshop-models
+  annotations:
+    # LLM generations exceed HAProxy's default 30s server timeout (-> 504)
+    haproxy.router.openshift.io/timeout: 600s
 spec:
   host: maas-gateway-workshop-models.apps.ocp.paladinaura.com
   to:

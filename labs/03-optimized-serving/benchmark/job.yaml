@@ -100,7 +100,7 @@ spec:
           command: ["python", "/scripts/log_to_mlflow.py", "/results/benchmarks.json"]
           env:
             - {name: MLFLOW_TRACKING_URI, value: "https://rh-ai.apps.ocp.paladinaura.com/mlflow"}
-            - {name: MLFLOW_WORKSPACE, value: "${TEAM}"}
+            - {name: MLFLOW_WORKSPACE, value: "${MLFLOW_WS}"}
             - {name: MLFLOW_TRACKING_AUTH, value: "kubernetes-namespaced"}
             - {name: MLFLOW_EXPERIMENT_NAME, value: "serving-benchmarks"}
             - {name: MLFLOW_TRACKING_INSECURE_TLS, value: "true"}

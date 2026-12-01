@@ -52,6 +52,13 @@ generatorOptions:
   disableNameSuffixHash: true
 
 patches:
+  # arbiter:workshop is a mutable tag: always pull so rebuilt images are picked up
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
   # Keep arbiter off GPU nodes (same rule as every other workshop CPU workload)
   - target:
       kind: Deployment

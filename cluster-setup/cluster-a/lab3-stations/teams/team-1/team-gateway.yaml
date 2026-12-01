@@ -42,6 +42,9 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   name: maas-gateway
+  annotations:
+    # LLM generations exceed HAProxy's default 30s server timeout (-> 504)
+    haproxy.router.openshift.io/timeout: 600s
 spec:
   host: maas-gateway-team-1.apps.ocp.paladinaura.com
   to:
