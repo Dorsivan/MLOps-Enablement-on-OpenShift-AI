@@ -69,6 +69,8 @@ spec:
             - '{"kind":"openai_http","target":"${TARGET}","model":"gemma-4-31b","api_key":"$(MAAS_API_KEY)","request_format":"/v1/chat/completions","verify":false}'
             - --profile
             - '{"kind":"concurrent","streams":${STREAMS}}'
+            - --tokenizer      # served name gemma-4-31b is not an HF id; synthetic prompts need the real tokenizer
+            - kind=huggingface_auto,model=RedHatAI/gemma-4-31B-it-FP8-dynamic
             - --data
             - kind=synthetic_text,prompt_tokens=1500,output_tokens=1500
             - --constraint
